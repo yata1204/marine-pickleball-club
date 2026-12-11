@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminCancelFields, cancelFeeRate, filterLessons, isSessionExpired, lessonPrice, reservationStatus, sortLessons, weekRange } from "@/lib/rules";
+import { adminCancelFields, bookedLessonIds, cancelFeeRate, filterLessons, isSessionExpired, lessonPrice, reservationStatus, sortLessons, weekRange } from "@/lib/rules";
 
 describe("rules", () => {
   it("1時間3000円", () => { expect(lessonPrice("10:00", "11:00")).toBe(3000); expect(lessonPrice("10:00", "11:30")).toBe(4500); });
@@ -51,5 +51,10 @@ describe("rules", () => {
     expect(dates({ view: "day", date: "2026-12-14", coach: "" })).toEqual(["2026-12-14"]);
     expect(dates({ view: "all", date: "", coach: "コーチB" })).toEqual(["2026-12-14", "2027-03-01"]);
     expect(dates({ view: "week", date: "2026-12-16", coach: "コーチA" })).toEqual(["2026-12-20"]);
+  });
+  it("同じレッスンは重ねて予約できない（キャンセル済みなら再予約できる）", () => {
+    const rows = [{ lesson_id: "a", status: "booked" }, { lesson_id: "a", status: "booked" }, { lesson_id: "b", status: "cancelled" }];
+    expect(bookedLessonIds(rows)).toEqual(["a"]);
+    expect(bookedLessonIds(rows).includes("b")).toBe(false);
   });
 });

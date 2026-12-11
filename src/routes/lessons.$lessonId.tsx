@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { getPublicLesson, watchVacancy } from "@/lib/public.functions";
 import { ADMIN_CANCEL_NOTE, BELONGINGS, CANCEL_POLICY, formatDate, hm, lessonPrice, todayJst, yen } from "@/lib/rules";
+import { useBookedLessons } from "@/hooks/use-booked";
 import { PageHeader, LevelBadge, Meta, Field, inputCls } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 
@@ -24,6 +25,7 @@ function Detail() {
   const { data: l } = useSuspenseQuery(lessonQuery(lessonId));
   const full = l.booked >= l.capacity;
   const ended = l.lesson_date < todayJst();
+  const reserved = useBookedLessons().includes(l.id);
   // 一覧で使っていた絞り込みを保ったまま戻る
   const [listSearch, setListSearch] = useState<{ view?: string; date?: string; coach?: string }>({});
   useEffect(() => { try { const s = JSON.parse(sessionStorage.getItem("mpc_list_search") ?? "{}") as Record<string, unknown>;
@@ -46,8 +48,9 @@ function Detail() {
         <aside className="space-y-4">
           <div className="card-soft p-6">
             <p className="text-sm text-muted-foreground">空き状況</p>
-            <p className="mt-1 font-display text-3xl font-semibold">{ended ? "終了" : full ? "満席" : `残り${l.capacity - l.booked}枠`}</p>
-            {ended ? <p className="mt-4 text-sm text-muted-foreground">このレッスンは終了しました。</p> : full ? <WatchForm lessonId={l.id} /> :
+            <p className="mt-1 font-display text-3xl font-semibold">{ended ? "終了" : reserved ? "予約済み" : full ? "満席" : `残り${l.capacity - l.booked}枠`}</p>
+            {ended ? <p className="mt-4 text-sm text-muted-foreground">このレッスンは終了しました。</p> : reserved ?
+              <p className="mt-4 text-sm text-muted-foreground">このレッスンは予約済みです。同じレッスンを重ねて予約することはできません。<Link to="/mypage" className="text-primary underline">マイページで予約を確認する</Link></p> : full ? <WatchForm lessonId={l.id} /> :
               <Button asChild className="mt-4 w-full rounded-full"><Link to="/booking/$lessonId" params={{ lessonId: l.id }}>予約へ進む</Link></Button>}
           </div>
         </aside>

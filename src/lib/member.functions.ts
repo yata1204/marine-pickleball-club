@@ -1,11 +1,17 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { cancelFee, formatDate, yen } from "./rules";
+import { bookedLessonIds, cancelFee, formatDate, yen } from "./rules";
 
 export const listMyReservations = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data } = await context.supabase.from("reservations").select("id,status,amount,cancel_fee,cancelled_by,created_at,lesson_id,lessons(title,level,lesson_date,start_time,end_time,court,coach)").eq("user_id", context.userId).order("created_at", { ascending: false });
   return data ?? [];
+});
+
+/** 自分が予約中のレッスンID（一覧・詳細の「予約済み」表示用） */
+export const listMyBookedLessonIds = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const { data } = await context.supabase.from("reservations").select("lesson_id,status").eq("user_id", context.userId).eq("status", "booked");
+  return bookedLessonIds(data ?? []);
 });
 
 export const cancelMyReservation = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])

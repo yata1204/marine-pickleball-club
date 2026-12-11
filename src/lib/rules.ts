@@ -64,6 +64,8 @@ export function reservationStatus(r: { status: string; cancelled_by: string | nu
   if (r.cancelled_by === "lesson") return "開催中止（全額返金）";
   return `受講者キャンセル（キャンセル料${yen(r.cancel_fee ?? 0)}）`;
 }
+/** 予約中（キャンセルしていない）レッスンのID。同じ人が同じレッスンを重ねて予約することはできない */
+export const bookedLessonIds = (rows: { lesson_id: string; status: string }[]) => [...new Set(rows.filter((r) => r.status === "booked").map((r) => r.lesson_id))];
 export const CANCEL_POLICY = "7日前まで無料／6〜3日前は50%／2日前〜当日は100%";
 export const ADMIN_CANCEL_NOTE = "運営側の都合（天候・コーチの事情・最少人数未達など）により、レッスンを中止または予約を取り消す場合があります。その場合、お支払い済みの料金は全額返金します。";
 export const formatDate = (d: string) => {

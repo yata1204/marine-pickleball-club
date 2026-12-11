@@ -25,7 +25,7 @@ export function LoginForm({ mode, onSuccess, children }: { mode: "member" | "adm
       const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: data.user.id, _role: "admin" });
       if (!!isAdmin !== (mode === "admin")) {
         await supabase.auth.signOut(); setBusy(false);
-        setError(mode === "admin" ? BAD : "運営者アカウントは受講者用の画面ではご利用いただけません。");
+        setError(BAD); // 運営者アカウントの存在を受講者用画面で明かさない
         return;
       }
       markLogin(); setBusy(false); onSuccess();

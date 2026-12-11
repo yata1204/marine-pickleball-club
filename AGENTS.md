@@ -37,4 +37,6 @@ use the editor.
 - Member pages use the root `SiteLayout`; everything under `/admin` renders `AdminShell` (own nav, `.admin-theme` tokens in `src/styles.css`) with `/admin/login` outside and all other admin pages under the `admin/_guard` role gate; this keeps the two audiences fully separate.
 - Admin accounts are not members: `useSession().member` is null for them, member login rejects them, and `payAndBook` refuses them server-side; one browser session must never act in both roles.
 - Session idle timeout and "today" come from `src/lib/rules.ts` (`isSessionExpired`, `todayJst`); the timer is refreshed on router `onResolved`, and dates use JST so server and browser agree.
+- Duplicate bookings are refused in `payAndBook` using `bookedLessonIds` from `src/lib/rules.ts`; member screens read the same list through `useBookedLessons`; this keeps the server the authority and the UI only a hint.
+- `AuthWatcher` skips its idle sign-out on `/reset-password`; a recovery link opens a session with no activity timestamp and must survive until the new password is saved.
 - Record who cancelled in `reservations.cancelled_by` (`member` / `admin` / `lesson`) on every cancel path; status labels derive from it via `reservationStatus`.

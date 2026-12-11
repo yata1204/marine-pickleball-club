@@ -17,6 +17,8 @@ export function AuthWatcher() {
       if (event !== "SIGNED_OUT") qc.invalidateQueries();
     });
     const check = async () => {
+      // 再設定メールのリンクで開いた直後は、新しいパスワードを設定できるようログイン状態を保つ
+      if (window.location.pathname.startsWith("/reset-password")) return;
       const { data: s } = await supabase.auth.getSession();
       if (!s.session || !sessionExpired()) return;
       const wasActive = lastActivity() > 0;

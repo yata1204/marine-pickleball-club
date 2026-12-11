@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { lessonPrice, todayJst, sortLessons, formatDate, hm, yen } from "./rules";
+import { bookedLessonIds, lessonPrice, todayJst, sortLessons, formatDate, hm, yen } from "./rules";
 
 async function admin() { return (await import("@/integrations/supabase/client.server")).supabaseAdmin; }
 
@@ -54,6 +54,8 @@ export const payAndBook = createServerFn({ method: "POST" })
     if (userId) {
       const { data: role } = await sb.from("user_roles").select("id").eq("user_id", userId).eq("role", "admin").maybeSingle();
       if (role) return { ok: false as const, error: "運営者アカウントでは予約できません。運営用画面からログアウトしてお試しください。" };
+      const { data: mine } = await sb.from("reservations").select("lesson_id,status").eq("user_id", userId).eq("lesson_id", l.id);
+      if (bookedLessonIds(mine ?? []).includes(l.id)) return { ok: false as const, error: "このレッスンはすでに予約済みです（お支払いは発生していません）" };
     }
     const counts = await bookedCounts([l.id]);
     if ((counts[l.id] ?? 0) >= l.capacity) return { ok: false as const, error: "満席のため予約できませんでした（お支払いは発生していません）" };

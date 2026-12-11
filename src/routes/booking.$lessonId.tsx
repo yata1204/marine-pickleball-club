@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lessonQuery } from "./lessons.$lessonId";
 import { ADMIN_CANCEL_NOTE, CANCEL_POLICY, formatDate, hm, lessonPrice, todayJst, yen } from "@/lib/rules";
 import { useSession } from "@/hooks/use-session";
+import { useBookedLessons } from "@/hooks/use-booked";
 import { LoginForm } from "@/components/LoginForm";
 import { PageHeader, Meta, Field, inputCls } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
@@ -26,6 +27,7 @@ function Booking() {
   const [pre, setPre] = useState({ name: "", email: "", phone: "" });
   const { member, isAdmin, ready } = useSession();
   const uid = member?.user.id;
+  const reserved = useBookedLessons().includes(lessonId);
   // ログインすると、その場で登録済みの氏名などを入力欄に反映する
   useEffect(() => { if (!uid) return; (async () => {
     const { data: p } = await supabase.from("profiles").select("full_name,email,phone").eq("id", uid).maybeSingle();
@@ -33,6 +35,7 @@ function Booking() {
   })(); }, [uid]);
   const amount = lessonPrice(l.start_time, l.end_time);
   if (l.lesson_date < todayJst()) return <p className="p-10 text-center">このレッスンは終了しました。<Link to="/" className="text-primary underline">一覧へ戻る</Link></p>;
+  if (reserved) return <p className="p-10 text-center">このレッスンはすでに予約済みです。<Link to="/mypage" className="text-primary underline">マイページで予約を確認する</Link></p>;
   if (l.booked >= l.capacity) return <p className="p-10 text-center">このレッスンは満席です。<Link to="/lessons/$lessonId" params={{ lessonId }} className="text-primary underline">詳細へ戻る</Link></p>;
   return (
     <>

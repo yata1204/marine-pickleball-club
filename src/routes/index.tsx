@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ChevronLeft, ChevronRight, Clock, Users, MapPin } from "lucide-react";
 import { listPublicLessons } from "@/lib/public.functions";
 import { filterLessons, formatDate, hm, isDateStr, lessonPrice, shiftDate, todayJst, weekRange, yen } from "@/lib/rules";
+import { useBookedLessons } from "@/hooks/use-booked";
 import { PageHeader, LevelBadge, Meta, inputCls } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 
@@ -29,6 +30,7 @@ function Index() {
   const search = Route.useSearch();
   const navigate = Route.useNavigate();
   const today = todayJst();
+  const mine = useBookedLessons();
   const view = search.view === "week" || search.view === "day" ? search.view : "all";
   const date = isDateStr(search.date) && search.date >= today ? search.date : today;
   const coaches = [...new Set(all.map((l) => l.coach).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
@@ -85,10 +87,12 @@ function Index() {
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {g.items.map((l) => {
                 const full = l.booked >= l.capacity;
+                const reserved = mine.includes(l.id);
                 return (
-                  <Link key={l.id} to="/lessons/$lessonId" params={{ lessonId: l.id }} className="card-soft group flex flex-col p-5 transition-transform hover:-translate-y-0.5">
+                  <Link key={l.id} to="/lessons/$lessonId" params={{ lessonId: l.id }} className={`card-soft group flex flex-col p-5 transition-transform hover:-translate-y-0.5 ${reserved ? "opacity-70 grayscale" : ""}`}>
                     <div className="flex items-center justify-between"><LevelBadge level={l.level} />
-                      <span className={full ? "text-xs font-medium text-destructive" : "text-xs font-medium text-primary"}>{full ? "満席" : `残り${l.capacity - l.booked}枠`}</span></div>
+                      {reserved ? <span className="rounded-full bg-foreground px-2.5 py-0.5 text-xs font-medium text-background">予約済み</span> :
+                        <span className={full ? "text-xs font-medium text-destructive" : "text-xs font-medium text-primary"}>{full ? "満席" : `残り${l.capacity - l.booked}枠`}</span>}</div>
                     <h3 className="mt-3 font-display text-lg font-semibold group-hover:text-primary">{l.title}</h3>
                     <div className="mt-3 space-y-1.5 text-sm text-muted-foreground">
                       <p className="flex items-center gap-2"><Clock className="size-4 shrink-0" />{hm(l.start_time)}〜{hm(l.end_time)}</p>
