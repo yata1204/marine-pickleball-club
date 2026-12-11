@@ -131,6 +131,7 @@ export type Database = {
           cancel_fee: number | null
           cancel_reason: string | null
           cancelled_at: string | null
+          cancelled_by: string | null
           created_at: string
           email: string
           id: string
@@ -150,6 +151,7 @@ export type Database = {
           cancel_fee?: number | null
           cancel_reason?: string | null
           cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
           email: string
           id?: string
@@ -168,6 +170,7 @@ export type Database = {
           cancel_fee?: number | null
           cancel_reason?: string | null
           cancelled_at?: string | null
+          cancelled_by?: string | null
           created_at?: string
           email?: string
           id?: string
