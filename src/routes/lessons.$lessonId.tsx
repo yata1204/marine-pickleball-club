@@ -1,0 +1,66 @@
+import { createFileRoute, Link, notFound } from "@tanstack/react-router";
+import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { useState } from "react";
+import { getPublicLesson, watchVacancy } from "@/lib/public.functions";
+import { BELONGINGS, formatDate, hm, lessonPrice, yen } from "@/lib/rules";
+import { PageHeader, LevelBadge, Meta, Field, inputCls } from "@/components/SiteLayout";
+import { Button } from "@/components/ui/button";
+
+export const lessonQuery = (id: string) => queryOptions({ queryKey: ["public-lesson", id], queryFn: async () => { const l = await getPublicLesson({ data: { id } }); if (!l) throw notFound(); return l; } });
+
+export const Route = createFileRoute("/lessons/$lessonId")({
+  head: () => Meta("レッスン詳細", "レッスンの内容と空き状況を確認できます。"),
+  loader: ({ context, params }) => { if (!/^[0-9a-f-]{36}$/.test(params.lessonId)) throw notFound(); return context.queryClient.ensureQueryData(lessonQuery(params.lessonId)); },
+  component: Detail,
+  notFoundComponent: () => <p className="p-10 text-center">レッスンが見つかりません。<Link to="/" className="text-primary underline">一覧へ</Link></p>,
+  errorComponent: () => <p className="p-10 text-center">読み込みに失敗しました。</p>,
+});
+
+export const cancelPolicy = "7日前まで無料／6〜3日前は50%／2日前〜当日は100%";
+
+function Detail() {
+  const { lessonId } = Route.useParams();
+  const { data: l } = useSuspenseQuery(lessonQuery(lessonId));
+  const full = l.booked >= l.capacity;
+  const rows: [string, string][] = [["日付", formatDate(l.lesson_date)], ["時間", `${hm(l.start_time)}〜${hm(l.end_time)}`], ["コート", l.court], ["コーチ", l.coach], ["定員", `${l.capacity}名（予約${l.booked}名）`], ["料金", `${yen(lessonPrice(l.start_time, l.end_time))}（1時間3,000円）`], ["持ち物", BELONGINGS], ["キャンセル料", cancelPolicy]];
+  return (
+    <>
+      <PageHeader eyebrow="Lesson detail" title={l.title}><LevelBadge level={l.level} /></PageHeader>
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section className="card-soft space-y-4 p-6">
+          <p>{l.description}</p>
+          <dl className="divide-y divide-border text-sm">
+            {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[6.5rem_minmax(0,1fr)] py-2.5"><dt className="text-muted-foreground">{k}</dt><dd>{v}</dd></div>)}
+          </dl>
+        </section>
+        <aside className="space-y-4">
+          <div className="card-soft p-6">
+            <p className="text-sm text-muted-foreground">空き状況</p>
+            <p className="mt-1 font-display text-3xl font-semibold">{full ? "満席" : `残り${l.capacity - l.booked}枠`}</p>
+            {full ? <WatchForm lessonId={l.id} /> :
+              <Button asChild className="mt-4 w-full rounded-full"><Link to="/booking/$lessonId" params={{ lessonId: l.id }}>予約へ進む</Link></Button>}
+          </div>
+        </aside>
+      </div>
+    </>
+  );
+}
+
+function WatchForm({ lessonId }: { lessonId: string }) {
+  const watch = useServerFn(watchVacancy);
+  const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  return state === "done" ? <p className="mt-4 rounded-xl bg-secondary p-3 text-sm">登録しました。キャンセルや増枠で空きが出たらお知らせします。</p> : (
+    <form className="mt-4 space-y-3" onSubmit={async (e) => {
+      e.preventDefault(); const f = new FormData(e.currentTarget); setState("busy");
+      const r = await watch({ data: { lessonId, name: String(f.get("name")), email: String(f.get("email")) } }).catch(() => ({ ok: false }));
+      setState(r.ok ? "done" : "error");
+    }}>
+      <p className="text-sm text-muted-foreground">空きが出たときにお知らせします。</p>
+      <Field label="氏名"><input name="name" required maxLength={100} className={inputCls} /></Field>
+      <Field label="メールアドレス"><input name="email" type="email" required className={inputCls} /></Field>
+      {state === "error" && <p className="text-sm text-destructive">登録に失敗しました。入力内容をご確認ください。</p>}
+      <Button type="submit" disabled={state === "busy"} className="w-full rounded-full">空き枠の通知を受け取る</Button>
+    </form>
+  );
+}

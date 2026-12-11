@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Keep the imported TanStack Start file routes and Query loaders; this preserves the source navigation and data flow.
+- Preserve the user-connected Supabase project and generated browser client/types; this keeps existing records and accounts attached.
+- Keep privileged Supabase access server-only and validate authenticated roles before administrative operations; this preserves access boundaries.
+- Preserve the source payment simulation and notification logging as explicitly test-only; real payment processing and mail delivery are not implemented by the source.

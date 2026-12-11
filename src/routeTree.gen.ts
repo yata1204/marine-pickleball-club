@@ -10,33 +10,238 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as CompleteRouteImport } from './routes/complete'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SetPasswordRouteImport } from './routes/set-password'
+import { Route as SignupRouteImport } from './routes/signup'
+import { Route as AuthenticatedMypageRouteImport } from './routes/_authenticated/mypage'
+import { Route as BookingLessonIdRouteImport } from './routes/booking.$lessonId'
+import { Route as LessonsLessonIdRouteImport } from './routes/lessons.$lessonId'
+import { Route as PayLessonIdRouteImport } from './routes/pay.$lessonId'
+import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
+import { Route as AuthenticatedAdminNotificationsRouteImport } from './routes/_authenticated/admin.notifications'
+import { Route as AuthenticatedAdminLessonsNewRouteImport } from './routes/_authenticated/admin.lessons.new'
+import { Route as AuthenticatedAdminLessonsLessonIdEditRouteImport } from './routes/_authenticated/admin.lessons.$lessonId.edit'
+import { Route as AuthenticatedAdminLessonsLessonIdReservationsRouteImport } from './routes/_authenticated/admin.lessons.$lessonId.reservations'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompleteRoute = CompleteRouteImport.update({
+  id: '/complete',
+  path: '/complete',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetPasswordRoute = SetPasswordRouteImport.update({
+  id: '/set-password',
+  path: '/set-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SignupRoute = SignupRouteImport.update({
+  id: '/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedMypageRoute = AuthenticatedMypageRouteImport.update({
+  id: '/mypage',
+  path: '/mypage',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const BookingLessonIdRoute = BookingLessonIdRouteImport.update({
+  id: '/booking/$lessonId',
+  path: '/booking/$lessonId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LessonsLessonIdRoute = LessonsLessonIdRouteImport.update({
+  id: '/lessons/$lessonId',
+  path: '/lessons/$lessonId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PayLessonIdRoute = PayLessonIdRouteImport.update({
+  id: '/pay/$lessonId',
+  path: '/pay/$lessonId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
+  id: '/admin/',
+  path: '/admin/',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminNotificationsRoute =
+  AuthenticatedAdminNotificationsRouteImport.update({
+    id: '/admin/notifications',
+    path: '/admin/notifications',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminLessonsNewRoute =
+  AuthenticatedAdminLessonsNewRouteImport.update({
+    id: '/admin/lessons/new',
+    path: '/admin/lessons/new',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminLessonsLessonIdEditRoute =
+  AuthenticatedAdminLessonsLessonIdEditRouteImport.update({
+    id: '/admin/lessons/$lessonId/edit',
+    path: '/admin/lessons/$lessonId/edit',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminLessonsLessonIdReservationsRoute =
+  AuthenticatedAdminLessonsLessonIdReservationsRouteImport.update({
+    id: '/admin/lessons/$lessonId/reservations',
+    path: '/admin/lessons/$lessonId/reservations',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/complete': typeof CompleteRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/set-password': typeof SetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/mypage': typeof AuthenticatedMypageRoute
+  '/booking/$lessonId': typeof BookingLessonIdRoute
+  '/lessons/$lessonId': typeof LessonsLessonIdRoute
+  '/pay/$lessonId': typeof PayLessonIdRoute
+  '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
+  '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/admin/lessons/new': typeof AuthenticatedAdminLessonsNewRoute
+  '/admin/lessons/$lessonId/edit': typeof AuthenticatedAdminLessonsLessonIdEditRoute
+  '/admin/lessons/$lessonId/reservations': typeof AuthenticatedAdminLessonsLessonIdReservationsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/complete': typeof CompleteRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/set-password': typeof SetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/mypage': typeof AuthenticatedMypageRoute
+  '/booking/$lessonId': typeof BookingLessonIdRoute
+  '/lessons/$lessonId': typeof LessonsLessonIdRoute
+  '/pay/$lessonId': typeof PayLessonIdRoute
+  '/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
+  '/admin': typeof AuthenticatedAdminIndexRoute
+  '/admin/lessons/new': typeof AuthenticatedAdminLessonsNewRoute
+  '/admin/lessons/$lessonId/edit': typeof AuthenticatedAdminLessonsLessonIdEditRoute
+  '/admin/lessons/$lessonId/reservations': typeof AuthenticatedAdminLessonsLessonIdReservationsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/complete': typeof CompleteRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/login': typeof LoginRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/set-password': typeof SetPasswordRoute
+  '/signup': typeof SignupRoute
+  '/_authenticated/mypage': typeof AuthenticatedMypageRoute
+  '/booking/$lessonId': typeof BookingLessonIdRoute
+  '/lessons/$lessonId': typeof LessonsLessonIdRoute
+  '/pay/$lessonId': typeof PayLessonIdRoute
+  '/_authenticated/admin/notifications': typeof AuthenticatedAdminNotificationsRoute
+  '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/admin/lessons/new': typeof AuthenticatedAdminLessonsNewRoute
+  '/_authenticated/admin/lessons/$lessonId/edit': typeof AuthenticatedAdminLessonsLessonIdEditRoute
+  '/_authenticated/admin/lessons/$lessonId/reservations': typeof AuthenticatedAdminLessonsLessonIdReservationsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/complete'
+    | '/forgot-password'
+    | '/login'
+    | '/reset-password'
+    | '/set-password'
+    | '/signup'
+    | '/mypage'
+    | '/booking/$lessonId'
+    | '/lessons/$lessonId'
+    | '/pay/$lessonId'
+    | '/admin/notifications'
+    | '/admin/'
+    | '/admin/lessons/new'
+    | '/admin/lessons/$lessonId/edit'
+    | '/admin/lessons/$lessonId/reservations'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/complete'
+    | '/forgot-password'
+    | '/login'
+    | '/reset-password'
+    | '/set-password'
+    | '/signup'
+    | '/mypage'
+    | '/booking/$lessonId'
+    | '/lessons/$lessonId'
+    | '/pay/$lessonId'
+    | '/admin/notifications'
+    | '/admin'
+    | '/admin/lessons/new'
+    | '/admin/lessons/$lessonId/edit'
+    | '/admin/lessons/$lessonId/reservations'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/complete'
+    | '/forgot-password'
+    | '/login'
+    | '/reset-password'
+    | '/set-password'
+    | '/signup'
+    | '/_authenticated/mypage'
+    | '/booking/$lessonId'
+    | '/lessons/$lessonId'
+    | '/pay/$lessonId'
+    | '/_authenticated/admin/notifications'
+    | '/_authenticated/admin/'
+    | '/_authenticated/admin/lessons/new'
+    | '/_authenticated/admin/lessons/$lessonId/edit'
+    | '/_authenticated/admin/lessons/$lessonId/reservations'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  CompleteRoute: typeof CompleteRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  LoginRoute: typeof LoginRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  SetPasswordRoute: typeof SetPasswordRoute
+  SignupRoute: typeof SignupRoute
+  BookingLessonIdRoute: typeof BookingLessonIdRoute
+  LessonsLessonIdRoute: typeof LessonsLessonIdRoute
+  PayLessonIdRoute: typeof PayLessonIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +253,156 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/complete': {
+      id: '/complete'
+      path: '/complete'
+      fullPath: '/complete'
+      preLoaderRoute: typeof CompleteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/set-password': {
+      id: '/set-password'
+      path: '/set-password'
+      fullPath: '/set-password'
+      preLoaderRoute: typeof SetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/signup': {
+      id: '/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof SignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/mypage': {
+      id: '/_authenticated/mypage'
+      path: '/mypage'
+      fullPath: '/mypage'
+      preLoaderRoute: typeof AuthenticatedMypageRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/booking/$lessonId': {
+      id: '/booking/$lessonId'
+      path: '/booking/$lessonId'
+      fullPath: '/booking/$lessonId'
+      preLoaderRoute: typeof BookingLessonIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/lessons/$lessonId': {
+      id: '/lessons/$lessonId'
+      path: '/lessons/$lessonId'
+      fullPath: '/lessons/$lessonId'
+      preLoaderRoute: typeof LessonsLessonIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pay/$lessonId': {
+      id: '/pay/$lessonId'
+      path: '/pay/$lessonId'
+      fullPath: '/pay/$lessonId'
+      preLoaderRoute: typeof PayLessonIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin/': {
+      id: '/_authenticated/admin/'
+      path: '/admin'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/notifications': {
+      id: '/_authenticated/admin/notifications'
+      path: '/admin/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AuthenticatedAdminNotificationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/lessons/new': {
+      id: '/_authenticated/admin/lessons/new'
+      path: '/admin/lessons/new'
+      fullPath: '/admin/lessons/new'
+      preLoaderRoute: typeof AuthenticatedAdminLessonsNewRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/lessons/$lessonId/edit': {
+      id: '/_authenticated/admin/lessons/$lessonId/edit'
+      path: '/admin/lessons/$lessonId/edit'
+      fullPath: '/admin/lessons/$lessonId/edit'
+      preLoaderRoute: typeof AuthenticatedAdminLessonsLessonIdEditRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin/lessons/$lessonId/reservations': {
+      id: '/_authenticated/admin/lessons/$lessonId/reservations'
+      path: '/admin/lessons/$lessonId/reservations'
+      fullPath: '/admin/lessons/$lessonId/reservations'
+      preLoaderRoute: typeof AuthenticatedAdminLessonsLessonIdReservationsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedMypageRoute: typeof AuthenticatedMypageRoute
+  AuthenticatedAdminNotificationsRoute: typeof AuthenticatedAdminNotificationsRoute
+  AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+  AuthenticatedAdminLessonsNewRoute: typeof AuthenticatedAdminLessonsNewRoute
+  AuthenticatedAdminLessonsLessonIdEditRoute: typeof AuthenticatedAdminLessonsLessonIdEditRoute
+  AuthenticatedAdminLessonsLessonIdReservationsRoute: typeof AuthenticatedAdminLessonsLessonIdReservationsRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedMypageRoute: AuthenticatedMypageRoute,
+  AuthenticatedAdminNotificationsRoute: AuthenticatedAdminNotificationsRoute,
+  AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+  AuthenticatedAdminLessonsNewRoute: AuthenticatedAdminLessonsNewRoute,
+  AuthenticatedAdminLessonsLessonIdEditRoute:
+    AuthenticatedAdminLessonsLessonIdEditRoute,
+  AuthenticatedAdminLessonsLessonIdReservationsRoute:
+    AuthenticatedAdminLessonsLessonIdReservationsRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  CompleteRoute: CompleteRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  LoginRoute: LoginRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  SetPasswordRoute: SetPasswordRoute,
+  SignupRoute: SignupRoute,
+  BookingLessonIdRoute: BookingLessonIdRoute,
+  LessonsLessonIdRoute: LessonsLessonIdRoute,
+  PayLessonIdRoute: PayLessonIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

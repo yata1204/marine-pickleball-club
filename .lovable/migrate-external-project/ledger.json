@@ -1,0 +1,117 @@
+{
+  "source": "https://github.com/yata1204/marine-pickleball-club",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "GitHub main 86bbbf3",
+      "outcome": "import",
+      "status": "verified",
+      "next_action": "92 imported application/public files match source; generated connections and target toolchain preserved; historical migrations and source .env deliberately excluded"
+    },
+    {
+      "capability": "schema",
+      "source": "Source migrations and connected Supabase types",
+      "outcome": "preserve",
+      "status": "verified",
+      "next_action": "Six existing tables match source; all have RLS; no migration applied"
+    },
+    {
+      "capability": "records",
+      "source": "User-connected Supabase",
+      "outcome": "preserve",
+      "status": "preserved",
+      "next_action": "Connected project has four published upcoming lessons; no records modified"
+    },
+    {
+      "capability": "auth identities",
+      "source": "User-connected Supabase Auth",
+      "outcome": "preserve",
+      "status": "pending_interactive",
+      "next_action": "Connection preserved; successful sign-in requires a user account"
+    },
+    {
+      "capability": "authorization",
+      "source": "has_role RPC and middleware",
+      "outcome": "preserve",
+      "status": "partially_verified",
+      "next_action": "Signed-out /admin redirects to /login; member/admin checks require authenticated verification"
+    },
+    {
+      "capability": "uploaded file bytes",
+      "source": "Source public/favicon.ico",
+      "outcome": "import",
+      "status": "verified",
+      "next_action": "Source favicon bytes equal target template favicon; no new media upload required"
+    },
+    {
+      "capability": "external providers",
+      "source": "Supabase explicitly connected by user",
+      "outcome": "preserve",
+      "status": "preserved",
+      "next_action": "Explicit user-connected Supabase configuration unchanged"
+    },
+    {
+      "capability": "public endpoints",
+      "source": "Public lesson and booking server functions",
+      "outcome": "import",
+      "status": "blocked",
+      "next_action": "Missing SUPABASE_SERVICE_ROLE_KEY in preview runtime after canonical rebind and supervised restart; workspace integration binding must be refreshed"
+    },
+    {
+      "capability": "callbacks",
+      "source": "Password reset and signup routes",
+      "outcome": "import",
+      "status": "pending_interactive",
+      "next_action": "Signup and password-reset pages render; actual email/login callback not exercised"
+    },
+    {
+      "capability": "webhooks",
+      "source": "No webhook call sites found",
+      "outcome": "none",
+      "status": "not_applicable",
+      "next_action": ""
+    },
+    {
+      "capability": "schedules",
+      "source": "Unused cron-auth helper only",
+      "outcome": "none",
+      "status": "not_applicable",
+      "next_action": ""
+    },
+    {
+      "capability": "secrets",
+      "source": "SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY",
+      "outcome": "preserve",
+      "status": "blocked",
+      "next_action": "rebind_secrets confirmed canonical stored key and refreshed env, but preview runtime still reports missing key; do not request or copy key into source"
+    },
+    {
+      "capability": "payments",
+      "source": "Source PayPay simulation",
+      "outcome": "preserve",
+      "status": "source_limitation",
+      "next_action": "No real payment or refund integration exists in source"
+    },
+    {
+      "capability": "email",
+      "source": "Source notification_log only",
+      "outcome": "preserve",
+      "status": "source_limitation",
+      "next_action": "No outbound email delivery exists in source"
+    },
+    {
+      "capability": "cutover",
+      "source": "No published target yet",
+      "outcome": "pending",
+      "status": "pending",
+      "next_action": "Publishing and external auth URL verification require user"
+    },
+    {
+      "capability": "verification",
+      "source": "Source Vitest suite and preview",
+      "outcome": "test",
+      "status": "partially_verified",
+      "next_action": "Latest build OK; four Vitest tests pass; login/signup/reset pages render and signed-out admin redirect verified; lesson/booking flow blocked"
+    }
+  ]
+}
