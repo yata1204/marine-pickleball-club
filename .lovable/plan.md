@@ -34,7 +34,8 @@
 ## 5. レッスン一覧の絞り込み
 - 「1か月先まで」の条件を廃止し、公開中のレッスンをすべて表示する。
 - 「すべて／週ごと／日ごと」の切り替えを追加。週ごとは「前の週・次の週」、日ごとは日付を選んで絞り込む。絞り込み状態はURLに残り、詳細から戻っても保たれる。
-- 過去のレッスンの扱い：本日以降のみ表示（質問の回答待ち。回答に合わせて調整）。
+- コーチ名でも絞り込めるようにする（登録済みのコーチ名から選択。「すべてのコーチ」が初期値）。週・日の絞り込みと組み合わせて使える。
+- 終了したレッスンは受講者側には表示しない（本日以降のみ、先の日付は無制限）。
 - 開催日を過ぎたレッスンは予約できないようにする（現状は保存時のチェックがないため追加）。
 
 ## 6. ログインの有効時間
@@ -73,7 +74,7 @@
 - 配色：`src/styles.css` に運営用のトークン上書き（`.admin-theme`、oklchの深緑）を追加し、運営用レイアウトの最上位に付ける。
 - 登録：`signInWithOtp`/`verifyOtp` を `signUp({ email, password, options: { emailRedirectTo: origin + "/login?activated=1", data } })` に置き換え、再送は `auth.resend({ type: "signup" })`。`set-password.tsx`、`setInitialPassword`、`must_set_password` の参照を削除（列は残す）。
 - セッション：`use-session.ts` の上限を30分にし、ルーターの遷移完了時に最終操作時刻を更新。`sessionExpired` のテストを追加。
-- 一覧：`listPublicLessons` から `listWindow` を外し、`/` の検索パラメータ `view`（all/week/day）と `date` をzodで検証。週の範囲計算は `rules.ts` に置きテストを追加。
+- 一覧：`listPublicLessons` から `listWindow` を外し、`/` の検索パラメータ `view`（all/week/day）、`date`、`coach` をzodで検証。週の範囲計算は `rules.ts` に置きテストを追加。
 - 予約拒否：`payAndBook` に「開催日が過去」「運営者ロール」のチェックを追加。
 - 個別キャンセル：`adminCancelReservation`（運営者ロール確認後に更新・通知記録・空き枠通知）を `admin.functions.ts` に追加。全額返金のテストを追加。
 - DB変更（1件）：`reservations` に `cancelled_by`（`member` / `admin` / `lesson`、未キャンセルは空）を追加し、既存のキャンセル済みデータを `cancel_reason` から埋める。既存の受講者キャンセル・開催中止の処理もこの列を書くように更新。
