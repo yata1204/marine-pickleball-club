@@ -33,7 +33,7 @@ function Pay() {
       <div className="overflow-hidden rounded-3xl border border-border bg-card shadow-lg">
         <div className="bg-destructive px-6 py-4 text-center text-lg font-bold text-destructive-foreground">PayPay <span className="text-xs font-normal">（テスト用の仮画面）</span></div>
         <div className="space-y-4 p-6 text-center">
-          <p className="text-sm text-muted-foreground">支払い先：Pickle Lesson</p>
+          <p className="text-sm text-muted-foreground">支払い先：Marine Pickleball Club</p>
           <p className="font-display text-4xl font-semibold">{yen(lessonPrice(l.start_time, l.end_time))}</p>
           <p className="text-sm">{l.title}<br />{formatDate(l.lesson_date)} {hm(l.start_time)}〜{hm(l.end_time)}</p>
           {error && <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}

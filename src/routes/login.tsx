@@ -1,50 +1,29 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { z } from "zod";
-import { supabase } from "@/integrations/supabase/client";
-import { markLogin } from "@/hooks/use-session";
-import { PageHeader, Meta, Field, inputCls } from "@/components/SiteLayout";
-import { Button } from "@/components/ui/button";
+import { PageHeader, Meta } from "@/components/SiteLayout";
+import { LoginForm } from "@/components/LoginForm";
 
 export const Route = createFileRoute("/login")({
-  validateSearch: z.object({ expired: z.boolean().optional() }),
+  validateSearch: z.object({ expired: z.boolean().optional().catch(undefined), activated: z.boolean().optional().catch(undefined) }),
   head: () => Meta("ログイン", "メールアドレスとパスワードでログインします。"),
   component: Login,
 });
 
-export async function afterLogin(navigate: ReturnType<typeof useNavigate>) {
-  markLogin();
-  const { data: u } = await supabase.auth.getUser(); const uid = u.user?.id ?? "";
-  const { data: p } = await supabase.from("profiles").select("must_set_password").eq("id", uid).maybeSingle();
-  if (p?.must_set_password) return navigate({ to: "/set-password" });
-  const { data: isAdmin } = await supabase.rpc("has_role", { _user_id: uid, _role: "admin" });
-  navigate({ to: isAdmin ? "/admin" : "/mypage" });
-}
-
 function Login() {
-  const { expired } = Route.useSearch();
+  const { expired, activated } = Route.useSearch();
   const navigate = useNavigate();
-  const [error, setError] = useState(""); const [busy, setBusy] = useState(false);
+  // 有効化リンクが期限切れなどの場合、Supabaseはエラーを#以降に付けて戻す
+  const [linkError, setLinkError] = useState(false);
+  useEffect(() => { setLinkError(window.location.hash.includes("error")); }, []);
   return (
     <>
       <PageHeader eyebrow="Login" title="ログイン" />
       <div className="mx-auto max-w-md space-y-4 px-4 py-8">
-        {expired && <p className="rounded-xl bg-secondary p-3 text-sm">ログインから5分が経過したため、ログアウトしました。</p>}
-        <form className="card-soft space-y-4 p-6" onSubmit={async (e) => {
-          e.preventDefault(); const f = new FormData(e.currentTarget); setBusy(true); setError("");
-          const { error } = await supabase.auth.signInWithPassword({ email: String(f.get("email")), password: String(f.get("password")) });
-          if (error) { setBusy(false); setError("メールアドレスまたはパスワードが正しくありません"); return; }
-          await afterLogin(navigate);
-        }}>
-          <Field label="ID（メールアドレス）"><input name="email" type="email" required autoComplete="email" className={inputCls} /></Field>
-          <Field label="パスワード"><input name="password" type="password" required autoComplete="current-password" className={inputCls} /></Field>
-          {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button type="submit" disabled={busy} className="w-full rounded-full">ログイン</Button>
-          <div className="flex justify-between text-sm">
-            <Link to="/signup" className="text-primary underline">新規登録</Link>
-            <Link to="/forgot-password" className="text-primary underline">パスワードをお忘れの場合</Link>
-          </div>
-        </form>
+        {expired && <p className="rounded-xl bg-secondary p-3 text-sm">30分間操作がなかったため、ログアウトしました。</p>}
+        {linkError ? <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">リンクが無効か、有効期限が切れています。ログインを試すと、有効化メールを再送できます。</p>
+          : activated && <p className="rounded-xl bg-secondary p-3 text-sm">アカウントが有効になりました。登録したメールアドレスとパスワードでログインしてください。</p>}
+        <LoginForm mode="member" onSuccess={() => navigate({ to: "/mypage" })} />
       </div>
     </>
   );

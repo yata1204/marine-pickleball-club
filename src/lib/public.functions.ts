@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { lessonPrice, listWindow, sortLessons, formatDate, hm, yen } from "./rules";
+import { lessonPrice, todayJst, sortLessons, formatDate, hm, yen } from "./rules";
 
 async function admin() { return (await import("@/integrations/supabase/client.server")).supabaseAdmin; }
 
@@ -14,8 +14,8 @@ async function bookedCounts(ids: string[]) {
 }
 
 export const listPublicLessons = createServerFn({ method: "GET" }).handler(async () => {
-  const { from, to } = listWindow();
-  const { data, error } = await (await admin()).from("lessons").select("*").eq("is_published", true).gte("lesson_date", from).lte("lesson_date", to);
+  // 終了したレッスンは受講者側に出さない。先の日付は制限なし
+  const { data, error } = await (await admin()).from("lessons").select("*").eq("is_published", true).gte("lesson_date", todayJst());
   if (error) throw new Error("読み込みに失敗しました");
   const counts = await bookedCounts((data ?? []).map((l) => l.id));
   return sortLessons((data ?? []).map((l) => ({ ...l, booked: counts[l.id] ?? 0 })));
@@ -50,6 +50,11 @@ export const payAndBook = createServerFn({ method: "POST" })
     if (auth?.startsWith("Bearer ")) { const { data: u } = await sb.auth.getUser(auth.slice(7)); userId = u.user?.id ?? null; }
     const { data: l } = await sb.from("lessons").select("*").eq("id", data.lessonId).eq("is_published", true).maybeSingle();
     if (!l) return { ok: false as const, error: "レッスンが見つかりません" };
+    if (l.lesson_date < todayJst()) return { ok: false as const, error: "開催日を過ぎたレッスンは予約できません（お支払いは発生していません）" };
+    if (userId) {
+      const { data: role } = await sb.from("user_roles").select("id").eq("user_id", userId).eq("role", "admin").maybeSingle();
+      if (role) return { ok: false as const, error: "運営者アカウントでは予約できません。運営用画面からログアウトしてお試しください。" };
+    }
     const counts = await bookedCounts([l.id]);
     if ((counts[l.id] ?? 0) >= l.capacity) return { ok: false as const, error: "満席のため予約できませんでした（お支払いは発生していません）" };
     const amount = lessonPrice(l.start_time, l.end_time);

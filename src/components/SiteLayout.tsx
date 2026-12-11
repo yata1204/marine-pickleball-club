@@ -3,24 +3,24 @@ import type { ReactNode } from "react";
 import { Leaf } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
 
-const linkCls = "whitespace-nowrap rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
-const active = { className: "bg-secondary !text-foreground font-medium" };
+export const SITE_NAME = "Marine Pickleball Club";
+export const linkCls = "whitespace-nowrap rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
+export const active = { className: "bg-secondary !text-foreground font-medium" };
 
 export function SiteLayout({ children }: { children: ReactNode }) {
-  const { session } = useSession();
+  const { member } = useSession();
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link to="/" className="flex shrink-0 items-center gap-2">
             <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground"><Leaf className="size-5" /></span>
-            <span className="hidden font-display text-xl font-semibold tracking-tight sm:inline">Pickle Lesson</span>
+            <span className="hidden font-display text-xl font-semibold tracking-tight sm:inline">Marine Pickleball Club</span>
           </Link>
           <nav className="flex gap-1 text-sm">
             <Link to="/" activeOptions={{ exact: true }} className={linkCls} activeProps={active}>レッスン</Link>
-            {session ? <Link to="/mypage" className={linkCls} activeProps={active}>マイページ</Link>
+            {member ? <Link to="/mypage" className={linkCls} activeProps={active}>マイページ</Link>
               : <Link to="/login" className={linkCls} activeProps={active}>ログイン</Link>}
-            <Link to="/admin" className={linkCls} activeProps={active}>運営管理</Link>
           </nav>
         </div>
       </header>
@@ -64,5 +64,5 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 }
 
 export function Meta(title: string, description: string) {
-  return { meta: [{ title: `${title}｜Pickle Lesson` }, { name: "description", content: description }, { property: "og:title", content: `${title}｜Pickle Lesson` }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] };
+  return { meta: [{ title: `${title}｜${SITE_NAME}` }, { name: "description", content: description }, { property: "og:title", content: `${title}｜${SITE_NAME}` }, { property: "og:description", content: description }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] };
 }

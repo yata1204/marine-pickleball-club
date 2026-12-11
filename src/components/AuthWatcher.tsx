@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { clearLogin, sessionExpired } from "@/hooks/use-session";
+import { clearLogin, lastActivity, sessionExpired, touchActivity } from "@/hooks/use-session";
 
-/** ログインから5分でセッションを終了する */
+/** 最後の画面遷移から30分でセッションを終了する */
 export function AuthWatcher() {
   const router = useRouter();
   const qc = useQueryClient();
@@ -17,15 +18,20 @@ export function AuthWatcher() {
     });
     const check = async () => {
       const { data: s } = await supabase.auth.getSession();
-      if (s.session && sessionExpired()) {
-        await qc.cancelQueries(); qc.clear(); clearLogin();
-        await supabase.auth.signOut();
-        navigate({ to: "/login", search: { expired: true }, replace: true });
-      }
+      if (!s.session || !sessionExpired()) return;
+      const wasActive = lastActivity() > 0;
+      await qc.cancelQueries(); qc.clear(); clearLogin();
+      await supabase.auth.signOut();
+      if (!wasActive) return; // メールのリンクから開いた直後など。ログイン画面でログインし直してもらう
+      const path = window.location.pathname;
+      if (path.startsWith("/admin")) navigate({ to: "/admin/login", search: { expired: true }, replace: true });
+      else if (path.startsWith("/mypage")) navigate({ to: "/login", search: { expired: true }, replace: true });
+      else toast.info("30分間操作がなかったため、ログアウトしました。");
     };
     void check();
     const t = setInterval(check, 10000);
-    return () => { clearInterval(t); data.subscription.unsubscribe(); };
+    const off = router.subscribe("onResolved", () => touchActivity());
+    return () => { clearInterval(t); off(); data.subscription.unsubscribe(); };
   }, [router, qc, navigate]);
   return null;
 }

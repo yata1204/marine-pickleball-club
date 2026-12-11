@@ -4,9 +4,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { adminNotifications } from "@/lib/admin.functions";
 import { PageHeader, Meta } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
-import { NotAdmin } from "./admin.index";
+import { NotAdmin } from "@/components/AdminLayout";
 
-export const Route = createFileRoute("/_authenticated/admin/notifications")({
+export const Route = createFileRoute("/admin/_guard/notifications")({
   head: () => Meta("通知の記録", "送信予定の通知メールの記録です。"),
   component: Notes,
 });

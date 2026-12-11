@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { LEVELS, sortLessons } from "./rules";
+import { LEVELS, sortLessons, adminCancelFields, formatDate, hm, todayJst, yen } from "./rules";
 
 async function adminClient(ctx: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "admin" });
@@ -69,6 +69,25 @@ export const adminDeleteLesson = createServerFn({ method: "POST" }).middleware([
     if (!l) return { ok: false as const };
     if (l.is_published) await (await import("./notify.server")).apologizeBookers(sb, l, "削除（開催中止）");
     await sb.from("lessons").delete().eq("id", data.id);
+    return { ok: true as const };
+  });
+
+/** 運営による個別キャンセル：常に全額返金。お詫びの連絡は記録のみ（実送信なし） */
+export const adminCancelReservation = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ id: z.string().uuid(), reason: z.string().trim().max(200), notify: z.boolean() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const sb = await adminClient(context);
+    const { data: r } = await sb.from("reservations").select("id,status,name,email,amount,lesson_id,lessons(id,title,lesson_date,start_time,end_time,is_published)").eq("id", data.id).maybeSingle();
+    if (!r || r.status !== "booked" || !r.lessons) return { ok: false as const, error: "キャンセルできない予約です" };
+    const { error } = await sb.from("reservations").update(adminCancelFields(data.reason)).eq("id", r.id).eq("status", "booked");
+    if (error) { console.error(error); return { ok: false as const, error: "キャンセルに失敗しました" }; }
+    const n = await import("./notify.server");
+    const l = r.lessons;
+    if (data.notify) await n.recordNotifications(sb, [{
+      to_email: r.email, kind: "apology", lesson_id: r.lesson_id, subject: `【お詫び】${l.title} ご予約取り消しのお知らせ`,
+      body: `${r.name} 様\n誠に申し訳ございません。${formatDate(l.lesson_date)} ${hm(l.start_time)}〜${hm(l.end_time)}「${l.title}」のご予約を、運営側の都合により取り消しさせていただきました。${data.reason ? `\n理由：${data.reason}` : ""}\nお支払い済みの料金 ${yen(r.amount)} は全額返金いたします。`,
+    }]);
+    if (l.is_published && l.lesson_date >= todayJst()) await n.notifyVacancy(sb, l, "キャンセルがあった");
     return { ok: true as const };
   });
 

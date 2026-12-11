@@ -25,5 +25,5 @@ export async function apologizeBookers(admin: SupabaseClient<Database>, lesson: 
     subject: `【お詫び】${lesson.title} 開催中止のお知らせ`,
     body: `${r.name} 様\n誠に申し訳ございません。${lesson.lesson_date}「${lesson.title}」は${action}となりました。ご予約は取り消し、お支払い済みの料金は全額返金いたします。`,
   })));
-  if (list.length) await admin.from("reservations").update({ status: "cancelled", cancel_fee: 0, cancelled_at: new Date().toISOString(), cancel_reason: `運営による${action}` }).in("id", list.map((r) => r.id));
+  if (list.length) await admin.from("reservations").update({ status: "cancelled", cancel_fee: 0, cancelled_at: new Date().toISOString(), cancel_reason: `運営による${action}`, cancelled_by: "lesson" }).in("id", list.map((r) => r.id));
 }

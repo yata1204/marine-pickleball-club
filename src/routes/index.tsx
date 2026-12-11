@@ -1,13 +1,19 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { Clock, Users, MapPin } from "lucide-react";
+import { useEffect } from "react";
+import { z } from "zod";
+import { ChevronLeft, ChevronRight, Clock, Users, MapPin } from "lucide-react";
 import { listPublicLessons } from "@/lib/public.functions";
-import { formatDate, hm, lessonPrice, yen } from "@/lib/rules";
-import { PageHeader, LevelBadge, Meta } from "@/components/SiteLayout";
+import { filterLessons, formatDate, hm, isDateStr, lessonPrice, shiftDate, todayJst, weekRange, yen } from "@/lib/rules";
+import { PageHeader, LevelBadge, Meta, inputCls } from "@/components/SiteLayout";
+import { Button } from "@/components/ui/button";
 
 const lessonsQuery = queryOptions({ queryKey: ["public-lessons"], queryFn: () => listPublicLessons() });
+export const LIST_SEARCH_KEY = "mpc_list_search";
 
 export const Route = createFileRoute("/")({
+  validateSearch: z.object({ view: z.string().default("all").catch("all"), date: z.string().default("").catch(""), coach: z.string().default("").catch("") }),
+  search: { middlewares: [stripSearchParams({ view: "all", date: "", coach: "" })] },
   head: () => Meta("レッスン一覧", "開催予定のピックルボールレッスンを探して予約できます。"),
   loader: ({ context }) => context.queryClient.ensureQueryData(lessonsQuery),
   component: Index,
@@ -15,8 +21,24 @@ export const Route = createFileRoute("/")({
   notFoundComponent: () => <p className="p-10 text-center">見つかりません。</p>,
 });
 
+const VIEWS = [["all", "すべて"], ["week", "週ごと"], ["day", "日ごと"]] as const;
+const md = (d: string) => { const [, m, day] = d.split("-"); return `${Number(m)}月${Number(day)}日`; };
+
 function Index() {
-  const { data: lessons } = useSuspenseQuery(lessonsQuery);
+  const { data: all } = useSuspenseQuery(lessonsQuery);
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
+  const today = todayJst();
+  const view = search.view === "week" || search.view === "day" ? search.view : "all";
+  const date = isDateStr(search.date) && search.date >= today ? search.date : today;
+  const coaches = [...new Set(all.map((l) => l.coach).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
+  const coach = coaches.includes(search.coach) ? search.coach : "";
+  const lessons = filterLessons(all, { view, date, coach }, today);
+  const week = weekRange(date);
+  const set = (patch: Partial<typeof search>) => navigate({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false });
+  // レッスン詳細の「一覧へ戻る」で同じ絞り込みに戻れるよう覚えておく
+  useEffect(() => { sessionStorage.setItem(LIST_SEARCH_KEY, JSON.stringify({ view, date: view === "all" ? "" : date, coach })); }, [view, date, coach]);
+
   const groups: { date: string; items: typeof lessons }[] = [];
   for (const l of lessons) {
     const last = groups[groups.length - 1];
@@ -24,9 +46,39 @@ function Index() {
   }
   return (
     <>
-      <PageHeader eyebrow="Lessons" title="レッスン一覧">緑に囲まれたコートで、あなたに合ったレッスンを見つけましょう。本日から1か月先までのレッスンを表示しています。</PageHeader>
-      <div className="mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6">
-        {groups.length === 0 && <p className="card-soft p-8 text-center text-muted-foreground">現在予約できるレッスンはありません。</p>}
+      <PageHeader eyebrow="Lessons" title="レッスン一覧">緑に囲まれたコートで、あなたに合ったレッスンを見つけましょう。週・日・コーチで絞り込めます。</PageHeader>
+      <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+        <div className="card-soft space-y-4 p-4 sm:p-5">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex rounded-full bg-secondary p-1 text-sm" role="group" aria-label="表示期間">
+              {VIEWS.map(([v, label]) => (
+                <button key={v} type="button" aria-pressed={view === v} onClick={() => set({ view: v, date: v === "all" ? "" : date })}
+                  className={view === v ? "rounded-full bg-primary px-4 py-1.5 font-medium text-primary-foreground" : "rounded-full px-4 py-1.5 text-muted-foreground hover:text-foreground"}>{label}</button>
+              ))}
+            </div>
+            <label className="flex min-w-0 items-center gap-2 text-sm"><span className="shrink-0 font-medium">コーチ</span>
+              <select value={coach} onChange={(e) => set({ coach: e.target.value })} className={`${inputCls} w-auto min-w-36`}>
+                <option value="">すべてのコーチ</option>
+                {coaches.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+            </label>
+          </div>
+          {view === "week" && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Button type="button" size="sm" variant="outline" className="rounded-full" disabled={week.from <= today} onClick={() => set({ date: shiftDate(week.from, -7) < today ? today : shiftDate(week.from, -7) })}><ChevronLeft className="size-4" />前の週</Button>
+              <span className="px-1 font-medium">{md(week.from)}〜{md(week.to)}</span>
+              <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => set({ date: shiftDate(week.from, 7) })}>次の週<ChevronRight className="size-4" /></Button>
+            </div>
+          )}
+          {view === "day" && (
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Button type="button" size="sm" variant="outline" className="rounded-full" disabled={date <= today} onClick={() => set({ date: shiftDate(date, -1) })}><ChevronLeft className="size-4" />前の日</Button>
+              <input type="date" aria-label="日付" value={date} min={today} onChange={(e) => { if (isDateStr(e.target.value)) set({ date: e.target.value }); }} className={`${inputCls} w-auto`} />
+              <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => set({ date: shiftDate(date, 1) })}>次の日<ChevronRight className="size-4" /></Button>
+            </div>
+          )}
+        </div>
+        {groups.length === 0 && <p className="card-soft p-8 text-center text-muted-foreground">{all.length === 0 ? "現在予約できるレッスンはありません。" : "この条件に合うレッスンはありません。"}</p>}
         {groups.map((g) => (
           <section key={g.date} className="space-y-4">
             <h2 className="border-l-4 border-primary pl-3 font-display text-xl font-semibold sm:text-2xl">{formatDate(g.date)}</h2>

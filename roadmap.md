@@ -1,8 +1,12 @@
 # Current tasks
 
-- [x] Import GitHub main application code while preserving the connected Supabase configuration.
-- [x] Verify the existing schema and published lesson counts without changing records.
-- [x] Run the imported routing and pricing/cancellation tests.
-- [x] Lesson list loads in the preview after the service-role binding was refreshed.
-- [ ] Verify booking: needs a signed-in member account.
-- [ ] Verify signed-in member/admin actions: waiting for an authenticated account from the user.
+- [x] 名称を Marine Pickleball Club に変更
+- [x] 新規登録をパスワード登録＋メール有効化に変更（戻るボタン追加）
+- [x] 受講者用と運営用の画面・ログインを分離、運営用は深緑の配色
+- [x] 予約入力画面にログイン欄（レッスン情報の下）
+- [x] レッスン一覧：週・日・コーチで絞り込み、1か月制限を廃止
+- [x] ログイン有効時間を「最後の画面遷移から30分」に変更
+- [x] 同意事項に運営キャンセル・全額返金を追記
+- [x] 運営による個別キャンセルとお詫びの記録
+- [ ] ログイン後の動作確認（登録→有効化→ログイン、運営ログイン、個別キャンセル）：ユーザーのアカウントでの確認待ち
+- [ ] Supabase側の設定確認（メール確認の必須化、リンクの戻り先URLの許可）：ユーザーの確認待ち

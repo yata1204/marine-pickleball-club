@@ -146,6 +146,30 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+/* 運営用画面：受講者用（若葉）と見分けがつくよう、深緑ベースの暗めの配色にする */
+.admin-theme {
+  color-scheme: dark;
+  --background: oklch(0.235 0.035 158);
+  --foreground: oklch(0.95 0.02 120);
+  --card: oklch(0.285 0.04 158);
+  --card-foreground: oklch(0.95 0.02 120);
+  --popover: oklch(0.285 0.04 158);
+  --popover-foreground: oklch(0.95 0.02 120);
+  --primary: oklch(0.8 0.13 148);
+  --primary-foreground: oklch(0.2 0.04 158);
+  --secondary: oklch(0.34 0.05 158);
+  --secondary-foreground: oklch(0.93 0.03 130);
+  --muted: oklch(0.31 0.035 158);
+  --muted-foreground: oklch(0.76 0.035 145);
+  --accent: oklch(0.76 0.11 65);
+  --accent-foreground: oklch(0.9 0.07 75);
+  --destructive: oklch(0.66 0.19 25);
+  --destructive-foreground: oklch(0.98 0.01 95);
+  --border: oklch(0.41 0.045 158);
+  --input: oklch(0.45 0.045 158);
+  --ring: oklch(0.8 0.13 148);
+}
+
 @layer base {
   * {
     border-color: var(--color-border);

@@ -34,3 +34,7 @@ use the editor.
 - Preserve the user-connected Supabase project and generated browser client/types; this keeps existing records and accounts attached.
 - Keep privileged Supabase access server-only and validate authenticated roles before administrative operations; this preserves access boundaries.
 - Preserve the source payment simulation and notification logging as explicitly test-only; real payment processing and mail delivery are not implemented by the source.
+- Member pages use the root `SiteLayout`; everything under `/admin` renders `AdminShell` (own nav, `.admin-theme` tokens in `src/styles.css`) with `/admin/login` outside and all other admin pages under the `admin/_guard` role gate; this keeps the two audiences fully separate.
+- Admin accounts are not members: `useSession().member` is null for them, member login rejects them, and `payAndBook` refuses them server-side; one browser session must never act in both roles.
+- Session idle timeout and "today" come from `src/lib/rules.ts` (`isSessionExpired`, `todayJst`); the timer is refreshed on router `onResolved`, and dates use JST so server and browser agree.
+- Record who cancelled in `reservations.cancelled_by` (`member` / `admin` / `lesson`) on every cancel path; status labels derive from it via `reservationStatus`.

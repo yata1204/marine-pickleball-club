@@ -34,7 +34,7 @@ function MyPage() {
             return (
               <div key={r.id} className="card-soft grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-5">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2"><LevelBadge level={l.level} /><span className={booked ? "text-xs text-primary" : "text-xs text-muted-foreground"}>{booked ? (past ? "受講済み" : "予約済み") : `キャンセル済み（キャンセル料 ${yen(r.cancel_fee ?? 0)}）`}</span></div>
+                  <div className="flex items-center gap-2"><LevelBadge level={l.level} /><span className={booked ? "text-xs text-primary" : "text-xs text-muted-foreground"}>{booked ? (past ? "受講済み" : "予約済み") : r.cancelled_by === "admin" || r.cancelled_by === "lesson" ? "運営によりキャンセル（全額返金）" : `キャンセル済み（キャンセル料 ${yen(r.cancel_fee ?? 0)}）`}</span></div>
                   <p className="mt-1 truncate font-display text-lg font-semibold">{l.title}</p>
                   <p className="text-sm text-muted-foreground">{formatDate(l.lesson_date)} {hm(l.start_time)}〜{hm(l.end_time)}・{l.court}・{yen(r.amount)}</p>
                 </div>

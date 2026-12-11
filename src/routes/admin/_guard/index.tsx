@@ -1,28 +1,24 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Plus } from "lucide-react";
 import { adminOverview } from "@/lib/admin.functions";
-import { formatDate, hm } from "@/lib/rules";
-import { signOutAll } from "@/components/AuthWatcher";
+import { formatDate, hm, todayJst } from "@/lib/rules";
+import { NotAdmin } from "@/components/AdminLayout";
 import { PageHeader, LevelBadge, Meta } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 
-export const Route = createFileRoute("/_authenticated/admin/")({
+export const Route = createFileRoute("/admin/_guard/")({
   head: () => Meta("管理ダッシュボード", "レッスンと予約状況を管理します。"),
   component: Dashboard,
 });
 
-export function NotAdmin() { return <p className="p-10 text-center">運営者アカウントでログインしてください。</p>; }
-
 function Dashboard() {
   const fn = useServerFn(adminOverview);
   const q = useQuery({ queryKey: ["admin-overview"], queryFn: () => fn(), retry: false });
-  const qc = useQueryClient(); const navigate = useNavigate();
-  const logout = <Button variant="outline" className="rounded-full" onClick={async () => { await signOutAll(qc); navigate({ to: "/login", replace: true }); }}>ログアウト</Button>;
-  if (q.isError) return <div className="space-y-4 p-10 text-center"><NotAdmin />{logout}</div>;
+  if (q.isError) return <NotAdmin />;
   const lessons = q.data ?? [];
-  const today = new Date().toISOString().slice(0, 10);
+  const today = todayJst();
   const upcoming = lessons.filter((l) => l.lesson_date >= today && l.is_published);
   const stats = [["開催予定レッスン", upcoming.length], ["有効な予約", upcoming.reduce((a, l) => a + l.booked, 0)], ["満席レッスン", upcoming.filter((l) => l.booked >= l.capacity).length]] as const;
   return (
@@ -47,7 +43,6 @@ function Dashboard() {
               </div>
             </div>))}
         </div>
-        <div className="border-t border-border pt-6">{logout}</div>
       </div>
     </>
   );

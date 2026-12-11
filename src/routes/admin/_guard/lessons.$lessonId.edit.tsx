@@ -4,9 +4,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { adminGetLesson } from "@/lib/admin.functions";
 import { PageHeader, Meta } from "@/components/SiteLayout";
 import { LessonForm } from "@/components/LessonForm";
-import { NotAdmin } from "./admin.index";
+import { NotAdmin } from "@/components/AdminLayout";
 
-export const Route = createFileRoute("/_authenticated/admin/lessons/$lessonId/edit")({
+export const Route = createFileRoute("/admin/_guard/lessons/$lessonId/edit")({
   head: () => Meta("レッスン編集", "レッスン内容を編集します。"),
   component: Edit,
 });

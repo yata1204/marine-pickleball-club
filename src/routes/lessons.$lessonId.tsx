@@ -1,9 +1,10 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ArrowLeft } from "lucide-react";
 import { getPublicLesson, watchVacancy } from "@/lib/public.functions";
-import { BELONGINGS, formatDate, hm, lessonPrice, yen } from "@/lib/rules";
+import { ADMIN_CANCEL_NOTE, BELONGINGS, CANCEL_POLICY, formatDate, hm, lessonPrice, todayJst, yen } from "@/lib/rules";
 import { PageHeader, LevelBadge, Meta, Field, inputCls } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 
@@ -17,17 +18,25 @@ export const Route = createFileRoute("/lessons/$lessonId")({
   errorComponent: () => <p className="p-10 text-center">読み込みに失敗しました。</p>,
 });
 
-export const cancelPolicy = "7日前まで無料／6〜3日前は50%／2日前〜当日は100%";
 
 function Detail() {
   const { lessonId } = Route.useParams();
   const { data: l } = useSuspenseQuery(lessonQuery(lessonId));
   const full = l.booked >= l.capacity;
-  const rows: [string, string][] = [["日付", formatDate(l.lesson_date)], ["時間", `${hm(l.start_time)}〜${hm(l.end_time)}`], ["コート", l.court], ["コーチ", l.coach], ["定員", `${l.capacity}名（予約${l.booked}名）`], ["料金", `${yen(lessonPrice(l.start_time, l.end_time))}（1時間3,000円）`], ["持ち物", BELONGINGS], ["キャンセル料", cancelPolicy]];
+  const ended = l.lesson_date < todayJst();
+  // 一覧で使っていた絞り込みを保ったまま戻る
+  const [listSearch, setListSearch] = useState<{ view?: string; date?: string; coach?: string }>({});
+  useEffect(() => { try { const s = JSON.parse(sessionStorage.getItem("mpc_list_search") ?? "{}") as Record<string, unknown>;
+    const pick = (k: string) => (typeof s[k] === "string" && s[k] ? { [k]: s[k] } : {});
+    setListSearch({ ...pick("view"), ...pick("date"), ...pick("coach") }); } catch { /* 保存がなければ絞り込みなしで戻る */ } }, []);
+  const rows: [string, string][] = [["日付", formatDate(l.lesson_date)], ["時間", `${hm(l.start_time)}〜${hm(l.end_time)}`], ["コート", l.court], ["コーチ", l.coach], ["定員", `${l.capacity}名（予約${l.booked}名）`], ["料金", `${yen(lessonPrice(l.start_time, l.end_time))}（1時間3,000円）`], ["持ち物", BELONGINGS], ["キャンセル料", `${CANCEL_POLICY}。${ADMIN_CANCEL_NOTE}`]];
   return (
     <>
       <PageHeader eyebrow="Lesson detail" title={l.title}><LevelBadge level={l.level} /></PageHeader>
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+        <Button asChild variant="ghost" className="rounded-full"><Link to="/" search={listSearch}><ArrowLeft className="size-4" />レッスン一覧へ戻る</Link></Button>
+      </div>
+      <div className="mx-auto grid max-w-6xl gap-6 px-4 pb-8 pt-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section className="card-soft space-y-4 p-6">
           <p>{l.description}</p>
           <dl className="divide-y divide-border text-sm">
@@ -37,8 +46,8 @@ function Detail() {
         <aside className="space-y-4">
           <div className="card-soft p-6">
             <p className="text-sm text-muted-foreground">空き状況</p>
-            <p className="mt-1 font-display text-3xl font-semibold">{full ? "満席" : `残り${l.capacity - l.booked}枠`}</p>
-            {full ? <WatchForm lessonId={l.id} /> :
+            <p className="mt-1 font-display text-3xl font-semibold">{ended ? "終了" : full ? "満席" : `残り${l.capacity - l.booked}枠`}</p>
+            {ended ? <p className="mt-4 text-sm text-muted-foreground">このレッスンは終了しました。</p> : full ? <WatchForm lessonId={l.id} /> :
               <Button asChild className="mt-4 w-full rounded-full"><Link to="/booking/$lessonId" params={{ lessonId: l.id }}>予約へ進む</Link></Button>}
           </div>
         </aside>
