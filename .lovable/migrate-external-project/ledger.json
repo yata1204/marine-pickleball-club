@@ -54,8 +54,8 @@
       "capability": "public endpoints",
       "source": "Public lesson and booking server functions",
       "outcome": "import",
-      "status": "blocked",
-      "next_action": "Missing SUPABASE_SERVICE_ROLE_KEY in preview runtime after canonical rebind and supervised restart; workspace integration binding must be refreshed"
+      "status": "verified",
+      "next_action": "Lesson list renders four lessons in preview after rebind and restart"
     },
     {
       "capability": "callbacks",
@@ -82,8 +82,8 @@
       "capability": "secrets",
       "source": "SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY",
       "outcome": "preserve",
-      "status": "blocked",
-      "next_action": "rebind_secrets confirmed canonical stored key and refreshed env, but preview runtime still reports missing key; do not request or copy key into source"
+      "status": "verified",
+      "next_action": "Service-role key present in preview runtime; never copy into source"
     },
     {
       "capability": "payments",
@@ -111,7 +111,7 @@
       "source": "Source Vitest suite and preview",
       "outcome": "test",
       "status": "partially_verified",
-      "next_action": "Latest build OK; four Vitest tests pass; login/signup/reset pages render and signed-out admin redirect verified; lesson/booking flow blocked"
+      "next_action": "Build OK; four tests pass; lesson list, auth pages and signed-out admin redirect verified; booking and signed-in flows need an account"
     }
   ]
 }
