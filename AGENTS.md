@@ -39,4 +39,5 @@ use the editor.
 - Session idle timeout and "today" come from `src/lib/rules.ts` (`isSessionExpired`, `todayJst`); the timer is refreshed on router `onResolved`, and dates use JST so server and browser agree.
 - Duplicate bookings are refused in `payAndBook` using `bookedLessonIds` from `src/lib/rules.ts`; member screens read the same list through `useBookedLessons`; this keeps the server the authority and the UI only a hint.
 - `AuthWatcher` skips its idle sign-out on `/reset-password`; a recovery link opens a session with no activity timestamp and must survive until the new password is saved.
+- Password recovery awaits the existing SDK client's initialization and session result in `checkPasswordRecovery`; never exchange the same link twice or infer expiry from a missing session.
 - Record who cancelled in `reservations.cancelled_by` (`member` / `admin` / `lesson`) on every cancel path; status labels derive from it via `reservationStatus`.
