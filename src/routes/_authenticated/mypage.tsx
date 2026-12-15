@@ -14,6 +14,7 @@ import { signOutAll } from "@/components/AuthWatcher";
 import { GENDERS } from "../signup";
 import { PageHeader, LevelBadge, Meta, Field, inputCls } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/PasswordInput";
 
 const FILTERS = [["booked", "予約済み"], ["attended", "受講済み"], ["member_cancel", "キャンセル済み"], ["admin_cancel", "運営によりキャンセル"], ["all", "全て"]] as const;
 
@@ -140,7 +141,7 @@ function PasswordChange() {
       const form = e.currentTarget; const f = new FormData(form);
       setBusy(true);
       try {
-        const result = await changePassword(supabase.auth, String(f.get("cur")), String(f.get("pw")));
+        const result = await changePassword(supabase.auth, String(f.get("cur")), String(f.get("pw")), String(f.get("pw2")));
         if (!result.ok) { toast.error(result.error); return; }
         form.reset(); toast.success("パスワードを変更しました");
       } catch {
@@ -148,8 +149,9 @@ function PasswordChange() {
       } finally { setBusy(false); }
     }}>
       <h2 className="font-display text-xl font-semibold">パスワードの変更</h2>
-      <Field label="現在のパスワード"><input name="cur" type="password" required autoComplete="current-password" className={inputCls} /></Field>
-      <Field label={`新しいパスワード（${PASSWORD_HINT}）`}><input name="pw" type="password" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} /></Field>
+      <PasswordInput label="現在のパスワード" name="cur" required autoComplete="current-password" className={inputCls} />
+      <PasswordInput label={`新しいパスワード（${PASSWORD_HINT}）`} name="pw" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} />
+      <PasswordInput label="新しいパスワード（確認）" name="pw2" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} />
       <Button type="submit" disabled={busy} className="rounded-full">{busy ? "変更中…" : "変更する"}</Button>
     </form>
   );

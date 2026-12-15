@@ -5,6 +5,7 @@ import { PageHeader, Meta, Field, inputCls } from "@/components/SiteLayout";
 import { activationRedirect } from "@/components/LoginForm";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
+import { PasswordInput } from "@/components/PasswordInput";
 import { PASSWORD_ERROR, PASSWORD_HINT, PASSWORD_MIN, PASSWORD_REJECTED, isValidPassword } from "@/lib/rules";
 
 export const Route = createFileRoute("/signup")({
@@ -40,8 +41,8 @@ function Signup() {
             <Field label="性別"><select name="gender" required className={inputCls}>{GENDERS.map((g) => <option key={g}>{g}</option>)}</select></Field>
             <Field label="電話番号"><input name="phone" type="tel" required pattern="[0-9+\-() ]{8,20}" autoComplete="tel" className={inputCls} /></Field>
             <Field label="メールアドレス"><input name="email" type="email" required autoComplete="email" className={inputCls} /></Field>
-            <Field label={`パスワード（${PASSWORD_HINT}）`}><input name="pw" type="password" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} /></Field>
-            <Field label="パスワード（確認）"><input name="pw2" type="password" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} /></Field>
+            <PasswordInput label={`パスワード（${PASSWORD_HINT}）`} name="pw" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} />
+            <PasswordInput label="パスワード（確認）" name="pw2" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} />
             <p className="text-xs text-muted-foreground">登録後、入力したメールアドレス宛に有効化用のメールをお送りします。メール内のリンクを開くとログインできるようになります。</p>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" disabled={busy} className="w-full rounded-full">登録して有効化メールを送る</Button>

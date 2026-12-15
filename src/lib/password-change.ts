@@ -4,8 +4,9 @@ import { isValidPassword, PASSWORD_ERROR, PASSWORD_REJECTED } from "./rules";
 type Auth = Pick<SupabaseClient["auth"], "getUser" | "signInWithPassword" | "updateUser">;
 
 /** Verify the current account's password before changing it. Recovery links use a separate flow. */
-export async function changePassword(auth: Auth, currentPassword: string, password: string): Promise<{ ok: boolean; error?: string }> {
+export async function changePassword(auth: Auth, currentPassword: string, password: string, confirmation: string): Promise<{ ok: boolean; error?: string }> {
   if (!isValidPassword(password)) return { ok: false, error: PASSWORD_ERROR };
+  if (password !== confirmation) return { ok: false, error: "パスワードが一致しません" };
   const { data, error } = await auth.getUser();
   if (error || !data.user?.email) return { ok: false, error: "ログインし直してからお試しください。" };
   const verified = await auth.signInWithPassword({ email: data.user.email, password: currentPassword });
