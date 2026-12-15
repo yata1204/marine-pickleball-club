@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { listMyReservations, cancelMyReservation, unwatchVacancy } from "@/lib/member.functions";
-import { cancelFee, formatDate, hm, memberStatusKey, paginate, todayJst, yen } from "@/lib/rules";
+import { PASSWORD_ERROR, PASSWORD_HINT, PASSWORD_MIN, PASSWORD_REJECTED, cancelFee, formatDate, hm, isValidPassword, memberStatusKey, paginate, todayJst, yen } from "@/lib/rules";
 import { FilterChips, Pager } from "@/components/ListControls";
 import { useWatches } from "@/hooks/use-booked";
 import { signOutAll } from "@/components/AuthWatcher";
@@ -135,13 +135,15 @@ function PasswordChange() {
   return (
     <form className="card-soft space-y-4 p-6" onSubmit={async (e) => {
       e.preventDefault(); const form = e.currentTarget; const f = new FormData(form);
-      const { error } = await supabase.auth.updateUser({ password: String(f.get("pw")), current_password: String(f.get("cur")) } as never);
-      if (error) { toast.error("変更できませんでした。現在のパスワードをご確認ください。"); return; }
+      const pw = String(f.get("pw"));
+      if (!isValidPassword(pw)) { toast.error(PASSWORD_ERROR); return; }
+      const { error } = await supabase.auth.updateUser({ password: pw, current_password: String(f.get("cur")) } as never);
+      if (error) { toast.error(error.code === "weak_password" ? PASSWORD_REJECTED : "変更できませんでした。現在のパスワードをご確認ください。"); return; }
       form.reset(); toast.success("パスワードを変更しました");
     }}>
       <h2 className="font-display text-xl font-semibold">パスワードの変更</h2>
-      <Field label="現在のパスワード"><input name="cur" type="password" required className={inputCls} /></Field>
-      <Field label="新しいパスワード（6文字以上）"><input name="pw" type="password" minLength={6} required className={inputCls} /></Field>
+      <Field label="現在のパスワード"><input name="cur" type="password" required autoComplete="current-password" className={inputCls} /></Field>
+      <Field label={`新しいパスワード（${PASSWORD_HINT}）`}><input name="pw" type="password" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} /></Field>
       <Button type="submit" className="rounded-full">変更する</Button>
     </form>
   );
