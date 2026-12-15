@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { listMyReservations, cancelMyReservation, unwatchVacancy } from "@/lib/member.functions";
-import { PASSWORD_ERROR, PASSWORD_HINT, PASSWORD_MIN, PASSWORD_REJECTED, cancelFee, formatDate, hm, isValidPassword, memberStatusKey, paginate, todayJst, yen } from "@/lib/rules";
+import { PASSWORD_HINT, PASSWORD_MIN, cancelFee, formatDate, hm, memberStatusKey, paginate, todayJst, yen } from "@/lib/rules";
+import { changePassword } from "@/lib/password-change";
 import { FilterChips, Pager } from "@/components/ListControls";
 import { useWatches } from "@/hooks/use-booked";
 import { signOutAll } from "@/components/AuthWatcher";
@@ -132,19 +133,24 @@ function Profile() {
 }
 
 function PasswordChange() {
+  const [busy, setBusy] = useState(false);
   return (
     <form className="card-soft space-y-4 p-6" onSubmit={async (e) => {
-      e.preventDefault(); const form = e.currentTarget; const f = new FormData(form);
-      const pw = String(f.get("pw"));
-      if (!isValidPassword(pw)) { toast.error(PASSWORD_ERROR); return; }
-      const { error } = await supabase.auth.updateUser({ password: pw, current_password: String(f.get("cur")) } as never);
-      if (error) { toast.error(error.code === "weak_password" ? PASSWORD_REJECTED : "変更できませんでした。現在のパスワードをご確認ください。"); return; }
-      form.reset(); toast.success("パスワードを変更しました");
+      e.preventDefault(); if (busy) return;
+      const form = e.currentTarget; const f = new FormData(form);
+      setBusy(true);
+      try {
+        const result = await changePassword(supabase.auth, String(f.get("cur")), String(f.get("pw")));
+        if (!result.ok) { toast.error(result.error); return; }
+        form.reset(); toast.success("パスワードを変更しました");
+      } catch {
+        toast.error("変更できませんでした。時間をおいてもう一度お試しください。");
+      } finally { setBusy(false); }
     }}>
       <h2 className="font-display text-xl font-semibold">パスワードの変更</h2>
       <Field label="現在のパスワード"><input name="cur" type="password" required autoComplete="current-password" className={inputCls} /></Field>
       <Field label={`新しいパスワード（${PASSWORD_HINT}）`}><input name="pw" type="password" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} /></Field>
-      <Button type="submit" className="rounded-full">変更する</Button>
+      <Button type="submit" disabled={busy} className="rounded-full">{busy ? "変更中…" : "変更する"}</Button>
     </form>
   );
 }
