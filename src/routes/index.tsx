@@ -2,10 +2,10 @@ import { createFileRoute, Link, stripSearchParams } from "@tanstack/react-router
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { z } from "zod";
-import { ChevronLeft, ChevronRight, Clock, Users, MapPin } from "lucide-react";
+import { Bell, ChevronLeft, ChevronRight, Clock, Users, MapPin } from "lucide-react";
 import { listPublicLessons } from "@/lib/public.functions";
 import { filterLessons, formatDate, hm, isDateStr, lessonPrice, shiftDate, todayJst, weekRange, yen } from "@/lib/rules";
-import { useBookedLessons } from "@/hooks/use-booked";
+import { useBookedLessons, useWatches } from "@/hooks/use-booked";
 import { PageHeader, LevelBadge, Meta } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { FilterChips } from "@/components/ListControls";
@@ -32,6 +32,7 @@ function Index() {
   const navigate = Route.useNavigate();
   const today = todayJst();
   const mine = useBookedLessons();
+  const watched = useWatches().map((w) => w.lesson_id);
   const view = search.view === "week" || search.view === "day" ? search.view : "all";
   const date = isDateStr(search.date) && search.date >= today ? search.date : today;
   const coaches = [...new Set(all.map((l) => l.coach).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
@@ -91,6 +92,7 @@ function Index() {
                     <div className="flex items-center justify-between"><LevelBadge level={l.level} />
                       {reserved ? <span className="rounded-full bg-foreground px-2.5 py-0.5 text-xs font-medium text-background">予約済み</span> :
                         <span className={full ? "text-xs font-medium text-destructive" : "text-xs font-medium text-primary"}>{full ? "満席" : `残り${l.capacity - l.booked}枠`}</span>}</div>
+                    {!reserved && watched.includes(l.id) && <p className="mt-3 inline-flex items-center gap-1.5 self-start rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium"><Bell className="size-3.5 shrink-0" />空き枠通知 登録中</p>}
                     <h3 className="mt-3 font-display text-lg font-semibold group-hover:text-primary">{l.title}</h3>
                     <div className="mt-3 space-y-1.5 text-sm text-muted-foreground">
                       <p className="flex items-center gap-2"><Clock className="size-4 shrink-0" />{hm(l.start_time)}〜{hm(l.end_time)}</p>

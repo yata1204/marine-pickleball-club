@@ -48,5 +48,6 @@ use the editor.
 - Member header sign-out uses `signOutAll` before navigating to member login; this clears protected query state consistently with admin sign-out.
 - Lesson date controls share the period selector row, wrapping as one unit before coach filters on narrow screens; this keeps previous/date/next together.
 - Vacancy-watch signup is `watchVacancy` in `src/lib/member.functions.ts` behind `requireSupabaseAuth`; email comes from the verified token and the name from the caller's own profile, never from request input; this stops anyone writing another person's watch-list row.
+- Vacancy watches are keyed by the verified account email: `listMyWatches`/`unwatchVacancy` in `src/lib/member.functions.ts` read it from the token, screens share them through `useWatches`, the stop action lives only on My Page, and `payAndBook` deletes the booker's own watch; this keeps one owner-checked path for watch state.
 - `public.has_role` only answers for `auth.uid()` and is not executable by anon; call it with the signed-in user's client and their own ID, and read `user_roles` through the server-only admin client when checking someone else; this keeps staff roles private.
 - Password rules and their messages come from `isValidPassword` / `PASSWORD_*` in `src/lib/rules.ts`, shared by signup and reset-password; this keeps both forms on one rule.

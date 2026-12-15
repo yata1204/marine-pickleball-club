@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminCancelFields, bookedLessonIds, bookingAmount, cancelFeeRate, filterLessons, isSessionExpired, isValidPassword, lessonPrice, memberStatusKey, paginate, rentalFee, reservationStatus, reservationStatusKey, sortLessons, splitAdminLessons, weekRange } from "@/lib/rules";
+import { adminCancelFields, bookedLessonIds, bookingAmount, cancelFeeRate, filterLessons, isSessionExpired, isValidPassword, lessonPrice, memberStatusKey, paginate, rentalFee, reservationStatus, reservationStatusKey, sortLessons, splitAdminLessons, visibleWatches, weekRange } from "@/lib/rules";
 
 describe("rules", () => {
   it("1時間3000円", () => { expect(lessonPrice("10:00", "11:00")).toBe(3000); expect(lessonPrice("10:00", "11:30")).toBe(4500); });
@@ -97,6 +97,11 @@ describe("rules", () => {
     const rows = [{ lesson_id: "a", status: "booked" }, { lesson_id: "a", status: "booked" }, { lesson_id: "b", status: "cancelled" }];
     expect(bookedLessonIds(rows)).toEqual(["a"]);
     expect(bookedLessonIds(rows).includes("b")).toBe(false);
+  });
+  it("マイページの空き枠通知：過去開催と非公開は出さず、開催が近い順に並べる", () => {
+    const w = (id: string, lesson_date: string, start_time: string, is_published = true) => ({ id, lesson_date, start_time, is_published });
+    const list = [w("later", "2026-12-20", "10:00"), w("past", "2026-12-11", "10:00"), w("hidden", "2026-12-15", "10:00", false), w("today-pm", "2026-12-12", "15:00"), w("today-am", "2026-12-12", "09:00")];
+    expect(visibleWatches(list, "2026-12-12").map((x) => x.id)).toEqual(["today-am", "today-pm", "later"]);
   });
   it("パスワードは8文字以上で、英字と数字の両方が必要", () => {
     expect(isValidPassword("abcd1234")).toBe(true);

@@ -5,9 +5,10 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
-import { listMyReservations, cancelMyReservation } from "@/lib/member.functions";
+import { listMyReservations, cancelMyReservation, unwatchVacancy } from "@/lib/member.functions";
 import { cancelFee, formatDate, hm, memberStatusKey, paginate, todayJst, yen } from "@/lib/rules";
 import { FilterChips, Pager } from "@/components/ListControls";
+import { useWatches } from "@/hooks/use-booked";
 import { signOutAll } from "@/components/AuthWatcher";
 import { GENDERS } from "../signup";
 import { PageHeader, LevelBadge, Meta, Field, inputCls } from "@/components/SiteLayout";
@@ -53,7 +54,7 @@ function MyPage() {
               <div key={r.id} className="card-soft grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-5">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2"><LevelBadge level={l.level} /><span className={booked ? "text-xs text-primary" : "text-xs text-muted-foreground"}>{key === "attended" ? "受講済み" : key === "booked" ? "予約済み" : key === "admin_cancel" ? "運営によりキャンセル（全額返金）" : `キャンセル済み（キャンセル料 ${yen(r.cancel_fee ?? 0)}）`}</span></div>
-                  <p className="mt-1 truncate font-display text-lg font-semibold">{l.title}</p>
+                  <p className="mt-1 truncate font-display text-lg font-semibold">{key === "booked" ? <Link to="/lessons/$lessonId" params={{ lessonId: r.lesson_id }} className="underline-offset-4 hover:text-primary hover:underline">{l.title}</Link> : l.title}</p>
                   <p className="text-sm text-muted-foreground">{formatDate(l.lesson_date)} {hm(l.start_time)}〜{hm(l.end_time)}・{l.court}・{yen(r.amount)}</p>
                 </div>
                 {booked && !past && <Button variant="outline" size="sm" className="shrink-0 rounded-full" onClick={async () => {
@@ -64,12 +65,39 @@ function MyPage() {
                 }}>キャンセル</Button>}
               </div>); })}
           <Pager page={pg.page} pages={pg.pages} onChange={(p) => set({ page: p })} />
+          <Watches />
         </section>
         <Profile />
         <PasswordChange />
         <Button variant="outline" className="rounded-full" onClick={async () => { await signOutAll(qc); navigate({ to: "/login", replace: true }); }}>ログアウト</Button>
       </div>
     </>
+  );
+}
+
+/** 登録中の空き枠通知（開催前のレッスンのみ）。停止はここから行う */
+function Watches() {
+  const rows = useWatches();
+  const stop = useServerFn(unwatchVacancy);
+  const qc = useQueryClient();
+  return (
+    <div className="space-y-3 pt-4">
+      <h3 className="border-l-4 border-primary pl-3 font-display text-lg font-semibold">空き枠通知</h3>
+      {rows.length === 0 && <p className="card-soft p-5 text-sm text-muted-foreground">登録中の空き枠通知はありません。</p>}
+      {rows.map((w) => (
+        <div key={w.lesson_id} className="card-soft grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-5">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2"><LevelBadge level={w.level} /><span className="text-xs text-muted-foreground">{w.booked >= w.capacity ? "満席" : `残り${w.capacity - w.booked}枠`}</span></div>
+            <p className="mt-1 truncate font-display text-lg font-semibold"><Link to="/lessons/$lessonId" params={{ lessonId: w.lesson_id }} className="underline-offset-4 hover:text-primary hover:underline">{w.title}</Link></p>
+            <p className="text-sm text-muted-foreground">{formatDate(w.lesson_date)} {hm(w.start_time)}〜{hm(w.end_time)}・{w.court}・{w.coach}</p>
+          </div>
+          <Button variant="outline" size="sm" className="shrink-0 rounded-full" onClick={async () => {
+            const res = await stop({ data: { lessonId: w.lesson_id } }).catch(() => ({ ok: false as const }));
+            if (res.ok) toast.success("空き枠通知を停止しました"); else toast.error("停止できませんでした。時間をおいてもう一度お試しください。");
+            await qc.invalidateQueries({ queryKey: ["my-watches"] });
+          }}>通知を停止</Button>
+        </div>))}
+    </div>
   );
 }
 

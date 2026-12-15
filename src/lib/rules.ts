@@ -113,6 +113,11 @@ export function splitAdminLessons<T extends { lesson_date: string; is_published:
 }
 /** 予約中（キャンセルしていない）レッスンのID。同じ人が同じレッスンを重ねて予約することはできない */
 export const bookedLessonIds = (rows: { lesson_id: string; status: string }[]) => [...new Set(rows.filter((r) => r.status === "booked").map((r) => r.lesson_id))];
+/** マイページに出す空き枠通知：過去開催・非公開を除き、開催が近い順 */
+export function visibleWatches<T extends { lesson_date: string; start_time: string; is_published: boolean }>(list: T[], today: string) {
+  return list.filter((l) => l.is_published && l.lesson_date >= today)
+    .sort((a, b) => `${a.lesson_date}${a.start_time}`.localeCompare(`${b.lesson_date}${b.start_time}`));
+}
 export const CANCEL_POLICY = "7日前まで無料／6〜3日前は50%／2日前〜当日は100%";
 export const ADMIN_CANCEL_NOTE = "運営側の都合（天候・コーチの事情・最少人数未達など）により、レッスンを中止または予約を取り消す場合があります。その場合、お支払い済みの料金は全額返金します。";
 export const formatDate = (d: string) => {

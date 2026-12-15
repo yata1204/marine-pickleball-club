@@ -1,5 +1,5 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
+import { queryOptions, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
@@ -7,7 +7,7 @@ import { getPublicLesson } from "@/lib/public.functions";
 import { watchVacancy } from "@/lib/member.functions";
 import { useSession } from "@/hooks/use-session";
 import { ADMIN_CANCEL_NOTE, BELONGINGS, CANCEL_POLICY, RENTAL_NOTE, formatDate, hm, lessonPrice, todayJst, yen } from "@/lib/rules";
-import { useBookedLessons } from "@/hooks/use-booked";
+import { useBookedLessons, useWatches } from "@/hooks/use-booked";
 import { PageHeader, LevelBadge, Meta } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 
@@ -28,6 +28,7 @@ function Detail() {
   const full = l.booked >= l.capacity;
   const ended = l.lesson_date < todayJst();
   const reserved = useBookedLessons().includes(l.id);
+  const watching = useWatches().some((w) => w.lesson_id === l.id);
   // 一覧で使っていた絞り込みを保ったまま戻る
   const [listSearch, setListSearch] = useState<{ view?: string; date?: string; coach?: string }>({});
   useEffect(() => { try { const s = JSON.parse(sessionStorage.getItem("mpc_list_search") ?? "{}") as Record<string, unknown>;
@@ -52,8 +53,9 @@ function Detail() {
             <p className="text-sm text-muted-foreground">空き状況</p>
             <p className="mt-1 font-display text-3xl font-semibold">{ended ? "終了" : reserved ? "予約済み" : full ? "満席" : `残り${l.capacity - l.booked}枠`}</p>
             {ended ? <p className="mt-4 text-sm text-muted-foreground">このレッスンは終了しました。</p> : reserved ?
-              <p className="mt-4 text-sm text-muted-foreground">このレッスンは予約済みです。同じレッスンを重ねて予約することはできません。<Link to="/mypage" className="text-primary underline">マイページで予約を確認する</Link></p> : full ? <WatchForm lessonId={l.id} /> :
-              <Button asChild className="mt-4 w-full rounded-full"><Link to="/booking/$lessonId" params={{ lessonId: l.id }}>予約へ進む</Link></Button>}
+              <p className="mt-4 text-sm text-muted-foreground">このレッスンは予約済みです。同じレッスンを重ねて予約することはできません。<Link to="/mypage" className="text-primary underline">マイページで予約を確認する</Link></p> : full ? (watching ? <Watching /> : <WatchForm lessonId={l.id} />) : <>
+              <Button asChild className="mt-4 w-full rounded-full"><Link to="/booking/$lessonId" params={{ lessonId: l.id }}>予約へ進む</Link></Button>
+              {watching && <Watching />}</>}
           </div>
         </aside>
       </div>
@@ -61,11 +63,17 @@ function Detail() {
   );
 }
 
+/** 登録済みの案内。停止はマイページに統一する */
+function Watching() {
+  return <p className="mt-4 rounded-xl bg-secondary p-3 text-sm" role="status">空き枠通知を登録済みです。空きが出たら、ご登録のメールアドレスにお知らせします。通知の停止は<Link to="/mypage" className="text-primary underline">マイページ</Link>から行えます。</p>;
+}
+
 function WatchForm({ lessonId }: { lessonId: string }) {
   const watch = useServerFn(watchVacancy);
+  const qc = useQueryClient();
   const { member, ready } = useSession();
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
-  if (state === "done") return <p className="mt-4 rounded-xl bg-secondary p-3 text-sm" role="status">登録しました。キャンセルや増枠で空きが出たら、ご登録のメールアドレスにお知らせします。</p>;
+  if (state === "done") return <Watching />;
   if (!ready) return <p className="mt-4 text-sm text-muted-foreground">空きが出たときにお知らせします。</p>;
   // 氏名・メールは入力させず、ログイン中の本人の情報で登録する
   if (!member) return (
@@ -82,6 +90,7 @@ function WatchForm({ lessonId }: { lessonId: string }) {
       <Button type="button" disabled={state === "busy"} className="w-full rounded-full" onClick={async () => {
         setState("busy");
         const r = await watch({ data: { lessonId } }).catch(() => ({ ok: false }));
+        if (r.ok) await qc.invalidateQueries({ queryKey: ["my-watches"] });
         setState(r.ok ? "done" : "error");
       }}>空き枠の通知を受け取る</Button>
     </div>

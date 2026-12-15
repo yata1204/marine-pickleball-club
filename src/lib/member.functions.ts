@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { bookedLessonIds, cancelFee, formatDate, yen } from "./rules";
+import { bookedLessonIds, cancelFee, formatDate, todayJst, visibleWatches, yen } from "./rules";
 
 export const listMyReservations = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
   const { data } = await context.supabase.from("reservations").select("id,status,amount,cancel_fee,cancelled_by,created_at,lesson_id,lessons(title,level,lesson_date,start_time,end_time,court,coach)").eq("user_id", context.userId).order("created_at", { ascending: false });
@@ -42,6 +42,32 @@ export const watchVacancy = createServerFn({ method: "POST" }).middleware([requi
     const name = (profile?.full_name ?? "").trim() || email;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin.from("vacancy_watchers").upsert({ lesson_id: lesson.id, name, email }, { onConflict: "lesson_id,email" });
+    if (error) { console.error(error); return { ok: false as const }; }
+    return { ok: true as const };
+  });
+
+/** 自分が登録している空き枠通知（開催前・公開中のレッスンのみ）。メールは検証済みトークンのものだけを使う */
+export const listMyWatches = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
+  const email = String(context.claims.email ?? "").trim();
+  if (!email) return [];
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin.from("vacancy_watchers").select("lesson_id,lessons(title,level,lesson_date,start_time,end_time,court,coach,capacity,is_published)").eq("email", email);
+  const rows = visibleWatches((data ?? []).flatMap((w) => (w.lessons ? [{ lesson_id: w.lesson_id, ...w.lessons }] : [])), todayJst());
+  if (rows.length === 0) return [];
+  const { data: res } = await supabaseAdmin.from("reservations").select("lesson_id").in("lesson_id", rows.map((r) => r.lesson_id)).eq("status", "booked");
+  const counts: Record<string, number> = {};
+  for (const r of res ?? []) counts[r.lesson_id] = (counts[r.lesson_id] ?? 0) + 1;
+  return rows.map((r) => ({ ...r, booked: counts[r.lesson_id] ?? 0 }));
+});
+
+/** 空き枠通知の停止。本人のメールで登録された行だけを消す */
+export const unwatchVacancy = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ lessonId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const email = String(context.claims.email ?? "").trim();
+    if (!email) return { ok: false as const };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("vacancy_watchers").delete().eq("lesson_id", data.lessonId).eq("email", email);
     if (error) { console.error(error); return { ok: false as const }; }
     return { ok: true as const };
   });

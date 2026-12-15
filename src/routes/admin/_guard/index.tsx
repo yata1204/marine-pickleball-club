@@ -40,7 +40,7 @@ function Dashboard() {
           <Button asChild className="rounded-full"><Link to="/admin/lessons/new"><Plus className="size-4" />新規登録</Link></Button></div>
         {q.isLoading ? <p className="card-soft p-4 text-sm text-muted-foreground">読み込み中…</p> : (
           <>
-            <LessonSection title="公開中のレッスン" rows={published} coach={search.pc} onCoach={(c) => set({ pc: c })} />
+            <LessonSection title="公開中のレッスン" counts rows={published} coach={search.pc} onCoach={(c) => set({ pc: c })} />
             <LessonSection title="非公開のレッスン" rows={unpublished} coach={search.uc} onCoach={(c) => set({ uc: c })} />
             <LessonSection title="過去開催レッスン" heading="h2" rows={past} coach={search.oc} onCoach={(c) => set({ oc: c, page: 1 })} page={search.page} onPage={(p) => set({ page: p })} />
           </>
@@ -50,7 +50,7 @@ function Dashboard() {
   );
 }
 
-function LessonSection({ title, heading: Heading = "h3", rows, coach, onCoach, page, onPage }: { title: string; heading?: "h2" | "h3"; rows: Row[]; coach: string; onCoach: (c: string) => void; page?: number; onPage?: (p: number) => void }) {
+function LessonSection({ title, heading: Heading = "h3", counts = false, rows, coach, onCoach, page, onPage }: { title: string; heading?: "h2" | "h3"; counts?: boolean; rows: Row[]; coach: string; onCoach: (c: string) => void; page?: number; onPage?: (p: number) => void }) {
   const coaches = [...new Set(rows.map((l) => l.coach).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
   const selected = coaches.includes(coach) ? coach : "";
   const filtered = selected ? rows.filter((l) => l.coach === selected) : rows;
@@ -63,11 +63,12 @@ function LessonSection({ title, heading: Heading = "h3", rows, coach, onCoach, p
       <div className="card-soft divide-y divide-border">
         {shown.length === 0 && <p className="p-4 text-sm text-muted-foreground">該当するレッスンはありません。</p>}
         {shown.map((l) => (
-          <div key={l.id} className="grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+          <div key={l.id} className={counts ? "grid gap-3 p-4 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center lg:gap-5" : "grid gap-3 p-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center"}>
             <div className="min-w-0"><div className="flex items-center gap-2"><LevelBadge level={l.level} />
               {!l.is_published && <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">非公開</span>}
               <span className="truncate font-medium">{l.title}</span></div>
-              <p className="mt-1 text-sm text-muted-foreground">{formatDate(l.lesson_date)} {hm(l.start_time)}〜{hm(l.end_time)}・{l.coach}・{l.booked}/{l.capacity}名・空き通知登録{l.watchers}名</p></div>
+              <p className="mt-1 text-sm text-muted-foreground">{formatDate(l.lesson_date)} {hm(l.start_time)}〜{hm(l.end_time)}・{l.coach}{!counts && `・${l.booked}/${l.capacity}名・空き通知登録${l.watchers}名`}</p></div>
+            {counts && <Counts booked={l.booked} capacity={l.capacity} watchers={l.watchers} />}
             <div className="flex gap-2">
               <Button asChild size="sm" variant="outline" className="rounded-full"><Link to="/admin/lessons/$lessonId/reservations" params={{ lessonId: l.id }}>予約者</Link></Button>
               <Button asChild size="sm" variant="secondary" className="rounded-full"><Link to="/admin/lessons/$lessonId/edit" params={{ lessonId: l.id }}>編集</Link></Button>
@@ -76,5 +77,24 @@ function LessonSection({ title, heading: Heading = "h3", rows, coach, onCoach, p
       </div>
       {pg && onPage && <Pager page={pg.page} pages={pg.pages} onChange={onPage} />}
     </section>
+  );
+}
+
+/** 運営が最も見たい2つの数字：現在の予約人数と、空き枠通知の登録人数 */
+function Counts({ booked, capacity, watchers }: { booked: number; capacity: number; watchers: number }) {
+  const full = booked >= capacity;
+  return (
+    <dl className="grid grid-cols-2 gap-2 lg:w-72">
+      <div className="rounded-xl bg-muted/60 px-3 py-2">
+        <dt className="text-xs text-muted-foreground">予約</dt>
+        <dd className="flex items-baseline gap-1.5 whitespace-nowrap"><span className="font-display text-2xl font-semibold leading-tight">{booked}</span><span className="text-sm text-muted-foreground">/ {capacity}名</span>
+          {full && <span className="rounded-full bg-destructive px-2 py-0.5 text-xs font-medium text-destructive-foreground">満席</span>}</dd>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true"><div className={full ? "h-full bg-destructive" : "h-full bg-primary"} style={{ width: `${capacity > 0 ? Math.min(100, (booked / capacity) * 100) : 0}%` }} /></div>
+      </div>
+      <div className={watchers > 0 ? "rounded-xl bg-primary/15 px-3 py-2 ring-1 ring-primary/40" : "rounded-xl bg-muted/60 px-3 py-2"}>
+        <dt className="text-xs text-muted-foreground">空き待ち</dt>
+        <dd className="flex items-baseline gap-1 whitespace-nowrap"><span className={watchers > 0 ? "font-display text-2xl font-semibold leading-tight" : "font-display text-2xl font-semibold leading-tight text-muted-foreground"}>{watchers}</span><span className="text-sm text-muted-foreground">名</span></dd>
+      </div>
+    </dl>
   );
 }

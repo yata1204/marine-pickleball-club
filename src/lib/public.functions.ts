@@ -45,9 +45,9 @@ export const payAndBook = createServerFn({ method: "POST" })
   .inputValidator((d) => bookingSchema.parse(d))
   .handler(async ({ data }) => {
     const sb = await admin();
-    let userId: string | null = null;
+    let userId: string | null = null; let accountEmail = "";
     const auth = getRequest()?.headers.get("authorization");
-    if (auth?.startsWith("Bearer ")) { const { data: u } = await sb.auth.getUser(auth.slice(7)); userId = u.user?.id ?? null; }
+    if (auth?.startsWith("Bearer ")) { const { data: u } = await sb.auth.getUser(auth.slice(7)); userId = u.user?.id ?? null; accountEmail = u.user?.email ?? ""; }
     const { data: l } = await sb.from("lessons").select("*").eq("id", data.lessonId).eq("is_published", true).maybeSingle();
     if (!l) return { ok: false as const, error: "レッスンが見つかりません" };
     if (l.lesson_date < todayJst()) return { ok: false as const, error: "開催日を過ぎたレッスンは予約できません（お支払いは発生していません）" };
@@ -69,6 +69,8 @@ export const payAndBook = createServerFn({ method: "POST" })
       rent_paddle: data.rentPaddle, rent_shoes: data.rentShoes, amount, payment_ref: ref,
     }).select("id").single();
     if (error) { console.error(error); return { ok: false as const, error: "予約の保存に失敗しました" }; }
+    // 予約できたレッスンの空き枠通知は不要になるので、本人の登録を解除する
+    if (accountEmail) { const { error: we } = await sb.from("vacancy_watchers").delete().eq("lesson_id", l.id).eq("email", accountEmail); if (we) console.error(we); }
     await (await import("./notify.server")).recordNotifications(sb, [{
       to_email: data.email, kind: "booking", lesson_id: l.id, subject: `【予約完了】${l.title}`,
       body: `${data.name} 様\nご予約ありがとうございます。\n${formatDate(l.lesson_date)} ${hm(l.start_time)}〜${hm(l.end_time)} ${l.court}\nお支払い：${yen(amount)}（PayPay）${rental > 0 ? `\n内訳：レッスン料金 ${yen(lessonFee)}＋レンタル料金 ${yen(rental)}` : ""}\n予約番号：${r.id}`,
