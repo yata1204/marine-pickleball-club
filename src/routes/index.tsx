@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight, Clock, Users, MapPin } from "lucide-react";
 import { listPublicLessons } from "@/lib/public.functions";
 import { filterLessons, formatDate, hm, isDateStr, lessonPrice, shiftDate, todayJst, weekRange, yen } from "@/lib/rules";
 import { useBookedLessons } from "@/hooks/use-booked";
-import { PageHeader, LevelBadge, Meta, inputCls } from "@/components/SiteLayout";
+import { PageHeader, LevelBadge, Meta } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { FilterChips } from "@/components/ListControls";
 
@@ -53,30 +53,30 @@ function Index() {
       <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
         <div className="card-soft space-y-4 p-4 sm:p-5">
           <div className="flex flex-wrap items-center gap-3">
-            <div className="flex rounded-full bg-secondary p-1 text-sm" role="group" aria-label="表示期間">
+            <div className="flex shrink-0 rounded-full bg-secondary p-1 text-sm" role="group" aria-label="表示期間">
               {VIEWS.map(([v, label]) => (
                 <button key={v} type="button" aria-pressed={view === v} onClick={() => set({ view: v, date: v === "all" ? "" : date })}
                   className={view === v ? "rounded-full bg-primary px-4 py-1.5 font-medium text-primary-foreground" : "rounded-full px-4 py-1.5 text-muted-foreground hover:text-foreground"}>{label}</button>
               ))}
             </div>
+          {view === "week" && (
+            <div className="flex shrink-0 items-center gap-1 text-sm sm:gap-2">
+              <Button type="button" size="sm" variant="outline" className="gap-1 rounded-full px-2 sm:px-3" disabled={week.from <= today} onClick={() => set({ date: shiftDate(week.from, -7) < today ? today : shiftDate(week.from, -7) })}><ChevronLeft className="hidden size-4 sm:block" />前の週</Button>
+              <span className="whitespace-nowrap font-medium">{md(week.from)}〜{md(week.to)}</span>
+              <Button type="button" size="sm" variant="outline" className="gap-1 rounded-full px-2 sm:px-3" onClick={() => set({ date: shiftDate(week.from, 7) })}>次の週<ChevronRight className="hidden size-4 sm:block" /></Button>
+            </div>
+          )}
+          {view === "day" && (
+            <div className="flex shrink-0 items-center gap-1 text-sm sm:gap-2">
+              <Button type="button" size="sm" variant="outline" className="gap-1 rounded-full px-2 sm:px-3" disabled={date <= today} onClick={() => set({ date: shiftDate(date, -1) })}><ChevronLeft className="hidden size-4 sm:block" />前の日</Button>
+              <input type="date" aria-label="日付" value={date} min={today} onChange={(e) => { if (isDateStr(e.target.value)) set({ date: e.target.value }); }} className="h-8 w-[8.5rem] min-w-0 rounded-xl border border-input bg-background px-1.5 text-sm outline-hidden focus:ring-2 focus:ring-ring" />
+              <Button type="button" size="sm" variant="outline" className="gap-1 rounded-full px-2 sm:px-3" onClick={() => set({ date: shiftDate(date, 1) })}>次の日<ChevronRight className="hidden size-4 sm:block" /></Button>
+            </div>
+          )}
           </div>
           <div className="space-y-2"><p className="text-sm font-medium">コーチ</p>
             <FilterChips label="コーチで絞り込み" options={[["", "すべて"], ...coaches.map((c) => [c, c] as const)]} value={coach} onChange={(c) => set({ coach: c })} />
           </div>
-          {view === "week" && (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Button type="button" size="sm" variant="outline" className="rounded-full" disabled={week.from <= today} onClick={() => set({ date: shiftDate(week.from, -7) < today ? today : shiftDate(week.from, -7) })}><ChevronLeft className="size-4" />前の週</Button>
-              <span className="px-1 font-medium">{md(week.from)}〜{md(week.to)}</span>
-              <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => set({ date: shiftDate(week.from, 7) })}>次の週<ChevronRight className="size-4" /></Button>
-            </div>
-          )}
-          {view === "day" && (
-            <div className="flex flex-wrap items-center gap-2 text-sm">
-              <Button type="button" size="sm" variant="outline" className="rounded-full" disabled={date <= today} onClick={() => set({ date: shiftDate(date, -1) })}><ChevronLeft className="size-4" />前の日</Button>
-              <input type="date" aria-label="日付" value={date} min={today} onChange={(e) => { if (isDateStr(e.target.value)) set({ date: e.target.value }); }} className={`${inputCls} w-auto`} />
-              <Button type="button" size="sm" variant="outline" className="rounded-full" onClick={() => set({ date: shiftDate(date, 1) })}>次の日<ChevronRight className="size-4" /></Button>
-            </div>
-          )}
         </div>
         {groups.length === 0 && <p className="card-soft p-8 text-center text-muted-foreground">{all.length === 0 ? "現在予約できるレッスンはありません。" : "この条件に合うレッスンはありません。"}</p>}
         {groups.map((g) => (

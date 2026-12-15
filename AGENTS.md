@@ -45,3 +45,5 @@ use the editor.
 - List filters and pages live in URL search params and use `paginate`, `reservationStatusKey` and `splitAdminLessons` from `src/lib/rules.ts` with the shared `ListControls` components; this keeps member and admin lists consistent.
 - Coach filters on both lesson lists use `FilterChips`; keep their URL state unchanged so returning from details preserves the selection.
 - Admin navigation stacks below the brand until the large breakpoint; tablet widths also need enough room to avoid brand/menu overlap.
+- Member header sign-out uses `signOutAll` before navigating to member login; this clears protected query state consistently with admin sign-out.
+- Lesson date controls share the period selector row, wrapping as one unit before coach filters on narrow screens; this keeps previous/date/next together.

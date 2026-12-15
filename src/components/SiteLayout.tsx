@@ -1,7 +1,9 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { Leaf } from "lucide-react";
 import { useSession } from "@/hooks/use-session";
+import { signOutAll } from "@/components/AuthWatcher";
 
 export const SITE_NAME = "Marine Pickleball Club";
 export const linkCls = "whitespace-nowrap rounded-full px-3 py-1.5 text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground";
@@ -9,17 +11,20 @@ export const active = { className: "bg-secondary !text-foreground font-medium" }
 
 export function SiteLayout({ children }: { children: ReactNode }) {
   const { member } = useSession();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link to="/" className="flex shrink-0 items-center gap-2">
-            <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground"><Leaf className="size-5" /></span>
-            <span className="hidden font-display text-xl font-semibold tracking-tight sm:inline">Marine Pickleball Club</span>
+        <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-2 px-4 py-3 sm:px-6">
+          <Link to="/" className="flex min-w-0 items-center gap-2">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Leaf className="size-5" /></span>
+            <span className="hidden truncate font-display text-xl font-semibold tracking-tight sm:inline">Marine Pickleball Club</span>
           </Link>
           <nav className="flex gap-1 text-sm">
             <Link to="/" activeOptions={{ exact: true }} className={linkCls} activeProps={active}>レッスン</Link>
-            {member ? <Link to="/mypage" className={linkCls} activeProps={active}>マイページ</Link>
+            {member ? <><Link to="/mypage" className={linkCls} activeProps={active}>マイページ</Link>
+              <button type="button" className={linkCls} onClick={async () => { await signOutAll(qc); navigate({ to: "/login", replace: true }); }}>ログアウト</button></>
               : <Link to="/login" className={linkCls} activeProps={active}>ログイン</Link>}
           </nav>
         </div>
