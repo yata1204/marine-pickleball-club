@@ -42,7 +42,7 @@ function Dashboard() {
           <>
             <LessonSection title="公開中のレッスン" counts rows={published} coach={search.pc} onCoach={(c) => set({ pc: c })} />
             <LessonSection title="非公開のレッスン" rows={unpublished} coach={search.uc} onCoach={(c) => set({ uc: c })} />
-            <LessonSection title="過去開催レッスン" heading="h2" rows={past} coach={search.oc} onCoach={(c) => set({ oc: c, page: 1 })} page={search.page} onPage={(p) => set({ page: p })} />
+            <LessonSection title="過去開催レッスン" heading="h2" editable={false} rows={past} coach={search.oc} onCoach={(c) => set({ oc: c, page: 1 })} page={search.page} onPage={(p) => set({ page: p })} />
           </>
         )}
       </div>
@@ -50,7 +50,7 @@ function Dashboard() {
   );
 }
 
-function LessonSection({ title, heading: Heading = "h3", counts = false, rows, coach, onCoach, page, onPage }: { title: string; heading?: "h2" | "h3"; counts?: boolean; rows: Row[]; coach: string; onCoach: (c: string) => void; page?: number; onPage?: (p: number) => void }) {
+function LessonSection({ title, heading: Heading = "h3", counts = false, editable = true, rows, coach, onCoach, page, onPage }: { title: string; heading?: "h2" | "h3"; counts?: boolean; editable?: boolean; rows: Row[]; coach: string; onCoach: (c: string) => void; page?: number; onPage?: (p: number) => void }) {
   const coaches = [...new Set(rows.map((l) => l.coach).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
   const selected = coaches.includes(coach) ? coach : "";
   const filtered = selected ? rows.filter((l) => l.coach === selected) : rows;
@@ -71,7 +71,7 @@ function LessonSection({ title, heading: Heading = "h3", counts = false, rows, c
             {counts && <Counts booked={l.booked} capacity={l.capacity} watchers={l.watchers} />}
             <div className="flex gap-2">
               <Button asChild size="sm" variant="outline" className="rounded-full"><Link to="/admin/lessons/$lessonId/reservations" params={{ lessonId: l.id }}>予約者</Link></Button>
-              <Button asChild size="sm" variant="secondary" className="rounded-full"><Link to="/admin/lessons/$lessonId/edit" params={{ lessonId: l.id }}>編集</Link></Button>
+              {editable && <Button asChild size="sm" variant="secondary" className="rounded-full"><Link to="/admin/lessons/$lessonId/edit" params={{ lessonId: l.id }}>編集</Link></Button>}
             </div>
           </div>))}
       </div>
