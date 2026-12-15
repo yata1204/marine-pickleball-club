@@ -56,6 +56,7 @@ function Detail() {
               <p className="mt-4 text-sm text-muted-foreground">このレッスンは予約済みです。同じレッスンを重ねて予約することはできません。<Link to="/mypage" className="text-primary underline">マイページで予約を確認する</Link></p> : full ? (watching ? <Watching /> : <WatchForm lessonId={l.id} />) : <>
               <Button asChild className="mt-4 w-full rounded-full"><Link to="/booking/$lessonId" params={{ lessonId: l.id }}>予約へ進む</Link></Button>
               {watching && <Watching />}</>}
+            <Button asChild variant="outline" className="mt-3 w-full rounded-full"><Link to="/" search={listSearch}>戻る</Link></Button>
           </div>
         </aside>
       </div>

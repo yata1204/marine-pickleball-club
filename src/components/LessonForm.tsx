@@ -5,7 +5,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { adminSaveLesson, adminDeleteLesson } from "@/lib/admin.functions";
 import { LEVELS, lessonPrice, yen } from "@/lib/rules";
-import { Field, inputCls } from "@/components/SiteLayout";
+import { Field, SelectInput, inputCls } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 
 export interface LessonRow { id: string; title: string; level: string; lesson_date: string; start_time: string; end_time: string; coach: string; court: string; capacity: number; description: string; is_published: boolean }
@@ -29,7 +29,7 @@ export function LessonForm({ lesson, bookedCount = 0 }: { lesson?: LessonRow; bo
     }}>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="レッスン名"><input name="title" required maxLength={100} defaultValue={lesson?.title} className={inputCls} /></Field>
-        <Field label="レベル"><select name="level" defaultValue={lesson?.level ?? "初心者"} className={inputCls}>{LEVELS.map((o) => <option key={o}>{o}</option>)}</select></Field>
+        <Field label="レベル"><SelectInput name="level" defaultValue={lesson?.level ?? "初心者"}>{LEVELS.map((o) => <option key={o}>{o}</option>)}</SelectInput></Field>
         <Field label="日付"><input name="lesson_date" type="date" required defaultValue={lesson?.lesson_date} className={inputCls} /></Field>
         <Field label="定員"><input name="capacity" type="number" min={1} max={100} required defaultValue={lesson?.capacity ?? 8} className={inputCls} /></Field>
         <Field label="開始時刻"><input type="time" required value={times.s} onChange={(e) => setTimes({ ...times, s: e.target.value })} className={inputCls} /></Field>

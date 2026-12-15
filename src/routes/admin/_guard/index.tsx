@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Plus } from "lucide-react";
 import { z } from "zod";
 import { adminOverview } from "@/lib/admin.functions";
-import { formatDate, hm, paginate, splitAdminLessons, todayJst } from "@/lib/rules";
+import { bookingTotals, formatDate, hm, paginate, splitAdminLessons, todayJst } from "@/lib/rules";
 import { NotAdmin } from "@/components/AdminLayout";
 import { FilterChips, Pager } from "@/components/ListControls";
 import { PageHeader, LevelBadge, Meta } from "@/components/SiteLayout";
@@ -30,12 +30,22 @@ function Dashboard() {
   const lessons = q.data ?? [];
   const today = todayJst();
   const { published, unpublished, past } = splitAdminLessons(lessons, today);
-  const stats = [["開催予定レッスン", published.length], ["有効な予約", published.reduce((a, l) => a + l.booked, 0)], ["満席レッスン", published.filter((l) => l.booked >= l.capacity).length]] as const;
+  const totals = bookingTotals(published);
+  const stat = (k: string, v: number) => <div className="card-soft p-5"><p className="text-sm text-muted-foreground">{k}</p><p className="mt-1 font-display text-3xl font-semibold">{v}</p></div>;
   return (
     <>
       <PageHeader eyebrow="Admin" title="管理ダッシュボード" />
       <div className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-6">
-        <div className="grid gap-4 sm:grid-cols-3">{stats.map(([k, v]) => <div key={k} className="card-soft p-5"><p className="text-sm text-muted-foreground">{k}</p><p className="mt-1 font-display text-3xl font-semibold">{v}</p></div>)}</div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {stat("開催予定レッスン", published.length)}
+          <div className="card-soft p-5" data-testid="booking-totals">
+            <p className="text-sm text-muted-foreground">予約状況（公開中のレッスン合計）</p>
+            <p className="mt-1 flex flex-wrap items-baseline gap-x-2"><span className="font-display text-3xl font-semibold">{totals.booked}</span><span className="text-sm text-muted-foreground">/ {totals.capacity}名</span>
+              <span className="ml-auto font-display text-2xl font-semibold text-primary">{totals.rate === null ? "—" : `${totals.rate}%`}</span></p>
+            <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-border" aria-hidden="true"><div className="h-full bg-primary" style={{ width: `${Math.min(100, totals.rate ?? 0)}%` }} /></div>
+          </div>
+          {stat("満席レッスン", published.filter((l) => l.booked >= l.capacity).length)}
+        </div>
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3"><h2 className="font-display text-xl font-semibold">レッスン</h2>
           <Button asChild className="rounded-full"><Link to="/admin/lessons/new"><Plus className="size-4" />新規登録</Link></Button></div>
         {q.isLoading ? <p className="card-soft p-4 text-sm text-muted-foreground">読み込み中…</p> : (

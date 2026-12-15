@@ -53,3 +53,6 @@ use the editor.
 - Password rules and their messages come from `isValidPassword` / `PASSWORD_*` in `src/lib/rules.ts`, shared by signup, reset-password and the My Page password change; this keeps every password form on one rule.
 - My Page password changes use `changePassword` to reauthenticate the current account and verify its ID before updating; recovery links remain separate because they cannot require the forgotten password.
 - Signup and My Page use `PasswordInput` for independent, initially masked visibility toggles; password changes require a matching confirmation before reauthentication to prevent typing mistakes.
+- Dropdowns use `SelectInput` from `SiteLayout`; its chevron occupies the same right-hand slot as `PasswordInput`'s toggle so field icons line up.
+- Notification-log search goes through `notificationSearch` in `src/lib/rules.ts` (email substring + UUID prefix range) as two separate filtered queries in `adminNotifications`; never build a PostgREST `or` string from user input.
+- Dashboard occupancy comes from `bookingTotals` in `src/lib/rules.ts` over the same `published` set as the list below it; this keeps the summary and the rows in agreement.

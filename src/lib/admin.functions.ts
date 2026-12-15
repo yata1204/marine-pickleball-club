@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
-import { LEVELS, sortLessons, adminCancelFields, formatDate, hm, todayJst, yen } from "./rules";
+import { LEVELS, sortLessons, adminCancelFields, formatDate, hm, todayJst, yen, notificationSearch } from "./rules";
 
 async function adminClient(ctx: { supabase: SupabaseClient<Database>; userId: string }) {
   const { data } = await ctx.supabase.rpc("has_role", { _user_id: ctx.userId, _role: "admin" });
@@ -91,9 +91,19 @@ export const adminCancelReservation = createServerFn({ method: "POST" }).middlew
     return { ok: true as const };
   });
 
-export const adminNotifications = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth]).handler(async ({ context }) => {
-  const sb = await adminClient(context);
-  const { data } = await sb.from("notification_log").select("*").order("created_at", { ascending: false }).limit(100);
-  return data ?? [];
-});
+export const adminNotifications = createServerFn({ method: "GET" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ q: z.string().max(200).default("") }).parse(d ?? {}))
+  .handler(async ({ data, context }) => {
+    const sb = await adminClient(context);
+    const latest = () => sb.from("notification_log").select("*").order("created_at", { ascending: false }).limit(100);
+    const s = notificationSearch(data.q);
+    if (!s) return (await latest()).data ?? [];
+    // 宛先メールの部分一致と、通知IDの先頭一致（UUIDの範囲）を別々に引いて合わせる
+    const [byEmail, byId] = await Promise.all([
+      s.email ? latest().ilike("to_email", `%${s.email.replace(/_/g, "\\_")}%`) : null,
+      s.idRange ? latest().gte("id", s.idRange.from).lte("id", s.idRange.to) : null,
+    ]);
+    const rows = new Map([...(byEmail?.data ?? []), ...(byId?.data ?? [])].map((r) => [r.id, r]));
+    return [...rows.values()].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 100);
+  });
 

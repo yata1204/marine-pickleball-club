@@ -1,7 +1,8 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { Leaf } from "lucide-react";
+import type { ReactNode, SelectHTMLAttributes } from "react";
+import { ChevronDown, Leaf } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useSession } from "@/hooks/use-session";
 import { signOutAll } from "@/components/AuthWatcher";
 
@@ -63,6 +64,16 @@ export function LevelBadge({ level }: { level: string }) {
 }
 
 export const inputCls = "w-full rounded-xl border border-input bg-background px-3 py-2 text-sm outline-hidden focus:ring-2 focus:ring-ring";
+
+/** プルダウン。下矢印はパスワードの目のボタンと同じ位置に置く */
+export function SelectInput({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="relative block">
+      <select {...props} className={cn(inputCls, "appearance-none pr-12", className)}>{children}</select>
+      <span className="pointer-events-none absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground"><ChevronDown className="size-4" aria-hidden="true" /></span>
+    </span>
+  );
+}
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="block space-y-1.5 text-sm"><span className="font-medium">{label}</span>{children}</label>;

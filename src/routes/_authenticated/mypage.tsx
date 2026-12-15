@@ -12,7 +12,7 @@ import { FilterChips, Pager } from "@/components/ListControls";
 import { useWatches } from "@/hooks/use-booked";
 import { signOutAll } from "@/components/AuthWatcher";
 import { GENDERS } from "../signup";
-import { PageHeader, LevelBadge, Meta, Field, inputCls } from "@/components/SiteLayout";
+import { PageHeader, LevelBadge, Meta, Field, SelectInput, inputCls } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 import { PasswordInput } from "@/components/PasswordInput";
 
@@ -124,7 +124,7 @@ function Profile() {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="氏名"><input name="name" required defaultValue={p.full_name} className={inputCls} /></Field>
         <Field label="生年月"><input name="birth" type="month" defaultValue={p.birth_month} className={inputCls} /></Field>
-        <Field label="性別"><select name="gender" defaultValue={p.gender} className={inputCls}>{[...new Set([...GENDERS, p.gender])].filter(Boolean).map((g) => <option key={g}>{g}</option>)}</select></Field>
+        <Field label="性別"><SelectInput name="gender" defaultValue={p.gender}>{[...new Set([...GENDERS, p.gender])].filter(Boolean).map((g) => <option key={g}>{g}</option>)}</SelectInput></Field>
         <Field label="電話番号"><input name="phone" type="tel" defaultValue={p.phone} className={inputCls} /></Field>
         <Field label="メールアドレス"><input name="email" type="email" required defaultValue={p.email} className={inputCls} /></Field>
       </div>

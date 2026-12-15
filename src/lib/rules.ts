@@ -118,6 +118,21 @@ export function visibleWatches<T extends { lesson_date: string; start_time: stri
   return list.filter((l) => l.is_published && l.lesson_date >= today)
     .sort((a, b) => `${a.lesson_date}${a.start_time}`.localeCompare(`${b.lesson_date}${b.start_time}`));
 }
+/** 公開中レッスン全体の予約状況：予約数の合計／定員の合計と、その割合（%・四捨五入）。定員が0なら割合は出さない */
+export function bookingTotals(rows: { booked: number; capacity: number }[]) {
+  const booked = rows.reduce((a, l) => a + l.booked, 0);
+  const capacity = rows.reduce((a, l) => a + l.capacity, 0);
+  return { booked, capacity, rate: capacity > 0 ? Math.round((booked / capacity) * 100) : null };
+}
+/** 通知の記録の検索：1つの入力を、宛先メールの部分一致と通知IDの先頭一致の両方に使う。空欄なら null（絞り込みなし） */
+export function notificationSearch(raw: string) {
+  if (!raw.trim()) return null;
+  const q = raw.trim().slice(0, 100).replace(/[^A-Za-z0-9@._+-]/g, "");
+  const hex = q.replace(/-/g, "").toLowerCase();
+  const uuid = (h: string) => `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+  const idRange = /^[0-9a-f]{1,32}$/.test(hex) ? { from: uuid(hex.padEnd(32, "0")), to: uuid(hex.padEnd(32, "f")) } : null;
+  return { email: q, idRange };
+}
 export const CANCEL_POLICY = "7日前まで無料／6〜3日前は50%／2日前〜当日は100%";
 export const ADMIN_CANCEL_NOTE = "運営側の都合（天候・コーチの事情・最少人数未達など）により、レッスンを中止または予約を取り消す場合があります。その場合、お支払い済みの料金は全額返金します。";
 export const formatDate = (d: string) => {

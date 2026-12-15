@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { PageHeader, Meta, Field, inputCls } from "@/components/SiteLayout";
+import { PageHeader, Meta, Field, SelectInput, inputCls } from "@/components/SiteLayout";
 import { activationRedirect } from "@/components/LoginForm";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
@@ -38,7 +38,7 @@ function Signup() {
           }}>
             <Field label="氏名"><input name="name" required maxLength={100} autoComplete="name" className={inputCls} /></Field>
             <Field label="生年月"><input name="birth" type="month" required className={inputCls} /></Field>
-            <Field label="性別"><select name="gender" required className={inputCls}>{GENDERS.map((g) => <option key={g}>{g}</option>)}</select></Field>
+            <Field label="性別"><SelectInput name="gender" required>{GENDERS.map((g) => <option key={g}>{g}</option>)}</SelectInput></Field>
             <Field label="電話番号"><input name="phone" type="tel" required pattern="[0-9+\-() ]{8,20}" autoComplete="tel" className={inputCls} /></Field>
             <Field label="メールアドレス"><input name="email" type="email" required autoComplete="email" className={inputCls} /></Field>
             <PasswordInput label={`パスワード（${PASSWORD_HINT}）`} name="pw" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} />

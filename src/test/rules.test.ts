@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminCancelFields, bookedLessonIds, bookingAmount, cancelFeeRate, filterLessons, isSessionExpired, isValidPassword, lessonPrice, memberStatusKey, paginate, rentalFee, reservationStatus, reservationStatusKey, sortLessons, splitAdminLessons, visibleWatches, weekRange } from "@/lib/rules";
+import { adminCancelFields, bookedLessonIds, bookingAmount, cancelFeeRate, filterLessons, isSessionExpired, isValidPassword, lessonPrice, bookingTotals, notificationSearch, memberStatusKey, paginate, rentalFee, reservationStatus, reservationStatusKey, sortLessons, splitAdminLessons, visibleWatches, weekRange } from "@/lib/rules";
 
 describe("rules", () => {
   it("1時間3000円", () => { expect(lessonPrice("10:00", "11:00")).toBe(3000); expect(lessonPrice("10:00", "11:30")).toBe(4500); });
@@ -102,6 +102,20 @@ describe("rules", () => {
     const w = (id: string, lesson_date: string, start_time: string, is_published = true) => ({ id, lesson_date, start_time, is_published });
     const list = [w("later", "2026-12-20", "10:00"), w("past", "2026-12-11", "10:00"), w("hidden", "2026-12-15", "10:00", false), w("today-pm", "2026-12-12", "15:00"), w("today-am", "2026-12-12", "09:00")];
     expect(visibleWatches(list, "2026-12-12").map((x) => x.id)).toEqual(["today-am", "today-pm", "later"]);
+  });
+  it("ダッシュボードの予約状況：公開中レッスンの予約数合計／定員合計と割合", () => {
+    expect(bookingTotals([{ booked: 6, capacity: 8 }, { booked: 8, capacity: 8 }, { booked: 0, capacity: 4 }])).toEqual({ booked: 14, capacity: 20, rate: 70 });
+    expect(bookingTotals([{ booked: 1, capacity: 3 }])).toEqual({ booked: 1, capacity: 3, rate: 33 });
+    expect(bookingTotals([])).toEqual({ booked: 0, capacity: 0, rate: null });
+  });
+  it("通知の検索：メールは部分一致、通知IDは先頭一致の範囲にする", () => {
+    expect(notificationSearch("  ")).toBeNull();
+    expect(notificationSearch(" Taro@Example.com ")).toEqual({ email: "Taro@Example.com", idRange: null });
+    expect(notificationSearch("3f2a")).toEqual({ email: "3f2a", idRange: { from: "3f2a0000-0000-0000-0000-000000000000", to: "3f2affff-ffff-ffff-ffff-ffffffffffff" } });
+    const id = "3F2A9C1E-0b1c-4d2e-8f3a-123456789abc";
+    expect(notificationSearch(id)?.idRange).toEqual({ from: id.toLowerCase(), to: id.toLowerCase() });
+    expect(notificationSearch("a,b)%*")?.email).toBe("ab");
+    expect(notificationSearch("％％")).toEqual({ email: "", idRange: null });
   });
   it("パスワードは8文字以上で、英字と数字の両方が必要", () => {
     expect(isValidPassword("abcd1234")).toBe(true);
