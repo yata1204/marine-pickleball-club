@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { getRequest } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { bookedLessonIds, lessonPrice, todayJst, sortLessons, formatDate, hm, yen } from "./rules";
+import { bookedLessonIds, lessonPrice, rentalFee, todayJst, sortLessons, formatDate, hm, yen } from "./rules";
 
 async function admin() { return (await import("@/integrations/supabase/client.server")).supabaseAdmin; }
 
@@ -59,7 +59,10 @@ export const payAndBook = createServerFn({ method: "POST" })
     }
     const counts = await bookedCounts([l.id]);
     if ((counts[l.id] ?? 0) >= l.capacity) return { ok: false as const, error: "満席のため予約できませんでした（お支払いは発生していません）" };
-    const amount = lessonPrice(l.start_time, l.end_time);
+    // 金額は画面の表示に頼らず、ここで計算し直す
+    const lessonFee = lessonPrice(l.start_time, l.end_time);
+    const rental = rentalFee(data.rentPaddle, data.rentShoes);
+    const amount = lessonFee + rental;
     const ref = `PAYPAY-TEST-${Date.now()}`;
     const { data: r, error } = await sb.from("reservations").insert({
       lesson_id: l.id, user_id: userId, name: data.name, email: data.email, phone: data.phone,
@@ -68,7 +71,7 @@ export const payAndBook = createServerFn({ method: "POST" })
     if (error) { console.error(error); return { ok: false as const, error: "予約の保存に失敗しました" }; }
     await (await import("./notify.server")).recordNotifications(sb, [{
       to_email: data.email, kind: "booking", lesson_id: l.id, subject: `【予約完了】${l.title}`,
-      body: `${data.name} 様\nご予約ありがとうございます。\n${formatDate(l.lesson_date)} ${hm(l.start_time)}〜${hm(l.end_time)} ${l.court}\nお支払い：${yen(amount)}（PayPay）\n予約番号：${r.id}`,
+      body: `${data.name} 様\nご予約ありがとうございます。\n${formatDate(l.lesson_date)} ${hm(l.start_time)}〜${hm(l.end_time)} ${l.court}\nお支払い：${yen(amount)}（PayPay）${rental > 0 ? `\n内訳：レッスン料金 ${yen(lessonFee)}＋レンタル料金 ${yen(rental)}` : ""}\n予約番号：${r.id}`,
     }]);
     return { ok: true as const, reservationId: r.id, amount };
   });

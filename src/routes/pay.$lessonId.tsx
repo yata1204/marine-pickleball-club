@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { payAndBook } from "@/lib/public.functions";
 import { lessonQuery } from "./lessons.$lessonId";
 import { BOOKING_DRAFT } from "./booking.$lessonId";
-import { formatDate, hm, lessonPrice, yen } from "@/lib/rules";
+import { formatDate, hm, lessonPrice, rentalFee, yen } from "@/lib/rules";
 import { Meta } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 
@@ -27,6 +27,8 @@ function Pay() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => { const raw = sessionStorage.getItem(BOOKING_DRAFT); const d = raw ? JSON.parse(raw) as Record<string, unknown> : null; setDraft(d && d["lessonId"] === lessonId ? d : {}); }, [lessonId]);
+  const lessonFee = lessonPrice(l.start_time, l.end_time);
+  const rental = rentalFee(draft?.["rentPaddle"] === true, draft?.["rentShoes"] === true);
   if (draft && !draft["name"]) return <p className="p-10 text-center">予約内容が見つかりません。<Link to="/booking/$lessonId" params={{ lessonId }} className="text-primary underline">入力に戻る</Link></p>;
   return (
     <div className="mx-auto max-w-md px-4 py-12">
@@ -34,7 +36,8 @@ function Pay() {
         <div className="bg-destructive px-6 py-4 text-center text-lg font-bold text-destructive-foreground">PayPay <span className="text-xs font-normal">（テスト用の仮画面）</span></div>
         <div className="space-y-4 p-6 text-center">
           <p className="text-sm text-muted-foreground">支払い先：Marine Pickleball Club</p>
-          <p className="font-display text-4xl font-semibold">{yen(lessonPrice(l.start_time, l.end_time))}</p>
+          <p className="font-display text-4xl font-semibold">{draft ? yen(lessonFee + rental) : "…"}</p>
+          {rental > 0 && <p className="text-xs text-muted-foreground">レッスン料金 {yen(lessonFee)} ＋ レンタル料金 {yen(rental)}</p>}
           <p className="text-sm">{l.title}<br />{formatDate(l.lesson_date)} {hm(l.start_time)}〜{hm(l.end_time)}</p>
           {error && <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{error}</p>}
           <Button disabled={!draft || busy} className="w-full rounded-full" onClick={async () => {

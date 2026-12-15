@@ -7,6 +7,22 @@ export function lessonPrice(start: string, end: string) {
   const mins = Math.max(0, toMin(end) - toMin(start));
   return Math.round((PRICE_PER_HOUR * mins) / 60);
 }
+/** レンタル料金：パドルのみ・シューズのみは1点分、両方はセット料金 */
+export const RENTAL_ONE = 300;
+export const RENTAL_BOTH = 500;
+export const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;
+export const RENTAL_NOTE = `1点 +${yen(RENTAL_ONE)}／パドルと室内シューズの両方 +${yen(RENTAL_BOTH)}`;
+export const rentalFee = (paddle: boolean, shoes: boolean) => (paddle && shoes ? RENTAL_BOTH : paddle || shoes ? RENTAL_ONE : 0);
+/** 支払額＝レッスン料金＋レンタル料金 */
+export const bookingAmount = (start: string, end: string, paddle: boolean, shoes: boolean) => lessonPrice(start, end) + rentalFee(paddle, shoes);
+
+/** 一覧のページ分け。範囲外のページは端のページに寄せる */
+export const PAGE_SIZE = 5;
+export function paginate<T>(list: T[], page: number, size: number = PAGE_SIZE) {
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  const p = Math.min(pages, Math.max(1, Math.floor(page) || 1));
+  return { items: list.slice((p - 1) * size, p * size), page: p, pages };
+}
 /** Days between today and lesson date (calendar days, JST-agnostic local). */
 export function daysBefore(lessonDate: string, today: Date = new Date()) {
   const d = new Date(`${lessonDate}T00:00:00`);
@@ -58,11 +74,35 @@ export function filterLessons<T extends { lesson_date: string; coach: string }>(
 export function adminCancelFields(reason: string, now: Date = new Date()) {
   return { status: "cancelled", cancel_fee: 0, cancelled_at: now.toISOString(), cancel_reason: reason.trim() || "運営によるキャンセル", cancelled_by: "admin" };
 }
+export type ReservationStatusKey = "booked" | "attended" | "member_cancel" | "admin_cancel" | "lesson_cancel";
+/** 予約の状態。開催日を過ぎた予約は「受講済み」になる */
+export function reservationStatusKey(r: { status: string; cancelled_by: string | null }, lessonDate: string, today: string): ReservationStatusKey {
+  if (r.status === "booked") return lessonDate < today ? "attended" : "booked";
+  if (r.cancelled_by === "admin") return "admin_cancel";
+  if (r.cancelled_by === "lesson") return "lesson_cancel";
+  return "member_cancel";
+}
+/** 受講者側では、運営による取り消しと開催中止をまとめて「運営によりキャンセル」と扱う */
+export function memberStatusKey(r: { status: string; cancelled_by: string | null }, lessonDate: string, today: string) {
+  const k = reservationStatusKey(r, lessonDate, today);
+  return k === "lesson_cancel" ? "admin_cancel" : k;
+}
 export function reservationStatus(r: { status: string; cancelled_by: string | null; cancel_fee: number | null }, lessonDate: string, today: string) {
-  if (r.status === "booked") return lessonDate < today ? "受講済み" : "予約済み";
-  if (r.cancelled_by === "admin") return "運営キャンセル（全額返金）";
-  if (r.cancelled_by === "lesson") return "開催中止（全額返金）";
+  const k = reservationStatusKey(r, lessonDate, today);
+  if (k === "attended") return "受講済み";
+  if (k === "booked") return "予約済み";
+  if (k === "admin_cancel") return "運営キャンセル（全額返金）";
+  if (k === "lesson_cancel") return "開催中止（全額返金）";
   return `受講者キャンセル（キャンセル料${yen(r.cancel_fee ?? 0)}）`;
+}
+/** 運営のレッスン一覧の3分類。過去開催は公開・非公開を問わず、新しい順 */
+export function splitAdminLessons<T extends { lesson_date: string; is_published: boolean }>(list: T[], today: string) {
+  const upcoming = list.filter((l) => l.lesson_date >= today);
+  return {
+    published: upcoming.filter((l) => l.is_published),
+    unpublished: upcoming.filter((l) => !l.is_published),
+    past: list.filter((l) => l.lesson_date < today).sort((a, b) => b.lesson_date.localeCompare(a.lesson_date)),
+  };
 }
 /** 予約中（キャンセルしていない）レッスンのID。同じ人が同じレッスンを重ねて予約することはできない */
 export const bookedLessonIds = (rows: { lesson_id: string; status: string }[]) => [...new Set(rows.filter((r) => r.status === "booked").map((r) => r.lesson_id))];
@@ -73,4 +113,3 @@ export const formatDate = (d: string) => {
   return `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日（${"日月火水木金土"[dt.getDay()] ?? ""}）`;
 };
 export const hm = (t: string) => t.slice(0, 5);
-export const yen = (n: number) => `${n.toLocaleString("ja-JP")}円`;

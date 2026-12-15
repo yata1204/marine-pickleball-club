@@ -1,17 +1,23 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, stripSearchParams, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { listMyReservations, cancelMyReservation } from "@/lib/member.functions";
-import { cancelFee, formatDate, hm, yen } from "@/lib/rules";
+import { cancelFee, formatDate, hm, memberStatusKey, paginate, todayJst, yen } from "@/lib/rules";
+import { FilterChips, Pager } from "@/components/ListControls";
 import { signOutAll } from "@/components/AuthWatcher";
 import { GENDERS } from "../signup";
 import { PageHeader, LevelBadge, Meta, Field, inputCls } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 
+const FILTERS = [["booked", "予約済み"], ["attended", "受講済み"], ["member_cancel", "キャンセル済み"], ["admin_cancel", "運営によりキャンセル"], ["all", "全て"]] as const;
+
 export const Route = createFileRoute("/_authenticated/mypage")({
+  validateSearch: z.object({ status: z.string().default("booked").catch("booked"), page: z.number().int().default(1).catch(1) }),
+  search: { middlewares: [stripSearchParams({ status: "booked", page: 1 })] },
   head: () => Meta("マイページ", "予約・受講履歴とプロフィールを確認できます。"),
   component: MyPage,
 });
@@ -21,6 +27,16 @@ function MyPage() {
   const cancel = useServerFn(cancelMyReservation);
   const q = useQuery(queryOptions({ queryKey: ["my-reservations"], queryFn: () => list() }));
   const qc = useQueryClient(); const navigate = useNavigate();
+  const search = Route.useSearch(); const setSearch = Route.useNavigate();
+  const set = (patch: Partial<typeof search>) => setSearch({ to: ".", search: (prev) => ({ ...prev, ...patch }), replace: true, resetScroll: false });
+  const today = todayJst();
+  const status = FILTERS.some(([v]) => v === search.status) ? search.status : "booked";
+  const rows = (q.data ?? []).flatMap((r) => (r.lessons ? [{ r, l: r.lessons, key: memberStatusKey(r, r.lessons.lesson_date, today) }] : []));
+  // 予約済みは開催日が近い順、それ以外は開催日が新しい順
+  const dir = status === "booked" ? 1 : -1;
+  const filtered = rows.filter((x) => status === "all" || x.key === status)
+    .sort((a, b) => dir * `${a.l.lesson_date}${a.l.start_time}`.localeCompare(`${b.l.lesson_date}${b.l.start_time}`));
+  const pg = paginate(filtered, search.page);
   return (
     <>
       <PageHeader eyebrow="My page" title="マイページ" />
@@ -28,13 +44,15 @@ function MyPage() {
         <section className="space-y-3">
           <h2 className="font-display text-xl font-semibold">予約・受講履歴</h2>
           {q.isLoading && <p className="text-sm text-muted-foreground">読み込み中…</p>}
-          {q.data?.length === 0 && <p className="card-soft p-6 text-sm text-muted-foreground">予約はまだありません。<Link to="/" className="text-primary underline">レッスンを探す</Link></p>}
-          {q.data?.map((r) => { const l = r.lessons; if (!l) return null; const booked = r.status === "booked";
-            const fee = cancelFee(r.amount, l.lesson_date); const past = l.lesson_date < new Date().toISOString().slice(0, 10);
+          {q.data && rows.length === 0 && <p className="card-soft p-6 text-sm text-muted-foreground">予約はまだありません。<Link to="/" className="text-primary underline">レッスンを探す</Link></p>}
+          {rows.length > 0 && <FilterChips label="予約の状態" options={FILTERS} value={status} onChange={(v) => set({ status: v, page: 1 })} />}
+          {rows.length > 0 && filtered.length === 0 && <p className="card-soft p-6 text-sm text-muted-foreground">該当する予約はありません。</p>}
+          {pg.items.map(({ r, l, key }) => { const booked = r.status === "booked"; const past = key === "attended";
+            const fee = cancelFee(r.amount, l.lesson_date);
             return (
               <div key={r.id} className="card-soft grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 p-5">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2"><LevelBadge level={l.level} /><span className={booked ? "text-xs text-primary" : "text-xs text-muted-foreground"}>{booked ? (past ? "受講済み" : "予約済み") : r.cancelled_by === "admin" || r.cancelled_by === "lesson" ? "運営によりキャンセル（全額返金）" : `キャンセル済み（キャンセル料 ${yen(r.cancel_fee ?? 0)}）`}</span></div>
+                  <div className="flex items-center gap-2"><LevelBadge level={l.level} /><span className={booked ? "text-xs text-primary" : "text-xs text-muted-foreground"}>{key === "attended" ? "受講済み" : key === "booked" ? "予約済み" : key === "admin_cancel" ? "運営によりキャンセル（全額返金）" : `キャンセル済み（キャンセル料 ${yen(r.cancel_fee ?? 0)}）`}</span></div>
                   <p className="mt-1 truncate font-display text-lg font-semibold">{l.title}</p>
                   <p className="text-sm text-muted-foreground">{formatDate(l.lesson_date)} {hm(l.start_time)}〜{hm(l.end_time)}・{l.court}・{yen(r.amount)}</p>
                 </div>
@@ -45,6 +63,7 @@ function MyPage() {
                   await qc.invalidateQueries();
                 }}>キャンセル</Button>}
               </div>); })}
+          <Pager page={pg.page} pages={pg.pages} onChange={(p) => set({ page: p })} />
         </section>
         <Profile />
         <PasswordChange />

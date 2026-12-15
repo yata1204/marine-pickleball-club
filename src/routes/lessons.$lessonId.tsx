@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
 import { getPublicLesson, watchVacancy } from "@/lib/public.functions";
-import { ADMIN_CANCEL_NOTE, BELONGINGS, CANCEL_POLICY, formatDate, hm, lessonPrice, todayJst, yen } from "@/lib/rules";
+import { ADMIN_CANCEL_NOTE, BELONGINGS, CANCEL_POLICY, RENTAL_NOTE, formatDate, hm, lessonPrice, todayJst, yen } from "@/lib/rules";
 import { useBookedLessons } from "@/hooks/use-booked";
 import { PageHeader, LevelBadge, Meta, Field, inputCls } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
@@ -31,7 +31,7 @@ function Detail() {
   useEffect(() => { try { const s = JSON.parse(sessionStorage.getItem("mpc_list_search") ?? "{}") as Record<string, unknown>;
     const pick = (k: string) => (typeof s[k] === "string" && s[k] ? { [k]: s[k] } : {});
     setListSearch({ ...pick("view"), ...pick("date"), ...pick("coach") }); } catch { /* 保存がなければ絞り込みなしで戻る */ } }, []);
-  const rows: [string, string][] = [["日付", formatDate(l.lesson_date)], ["時間", `${hm(l.start_time)}〜${hm(l.end_time)}`], ["コート", l.court], ["コーチ", l.coach], ["定員", `${l.capacity}名（予約${l.booked}名）`], ["料金", `${yen(lessonPrice(l.start_time, l.end_time))}（1時間3,000円）`], ["持ち物", BELONGINGS], ["キャンセル料", `${CANCEL_POLICY}。${ADMIN_CANCEL_NOTE}`]];
+  const rows: [string, string][] = [["日付", formatDate(l.lesson_date)], ["時間", `${hm(l.start_time)}〜${hm(l.end_time)}`], ["コート", l.court], ["コーチ", l.coach], ["定員", `${l.capacity}名（予約${l.booked}名）`], ["料金", `${yen(lessonPrice(l.start_time, l.end_time))}（1時間3,000円）。レンタル：${RENTAL_NOTE}`], ["持ち物", BELONGINGS], ["キャンセル料", `${CANCEL_POLICY}。${ADMIN_CANCEL_NOTE}`]];
   return (
     <>
       <PageHeader eyebrow="Lesson detail" title={l.title}><LevelBadge level={l.level} /></PageHeader>

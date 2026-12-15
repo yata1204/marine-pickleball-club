@@ -1,8 +1,49 @@
 import { describe, expect, it } from "vitest";
-import { adminCancelFields, bookedLessonIds, cancelFeeRate, filterLessons, isSessionExpired, lessonPrice, reservationStatus, sortLessons, weekRange } from "@/lib/rules";
+import { adminCancelFields, bookedLessonIds, bookingAmount, cancelFeeRate, filterLessons, isSessionExpired, lessonPrice, memberStatusKey, paginate, rentalFee, reservationStatus, reservationStatusKey, sortLessons, splitAdminLessons, weekRange } from "@/lib/rules";
 
 describe("rules", () => {
   it("1時間3000円", () => { expect(lessonPrice("10:00", "11:00")).toBe(3000); expect(lessonPrice("10:00", "11:30")).toBe(4500); });
+  it("レンタル料金：1点は300円、パドル＋シューズは500円を加算", () => {
+    expect(rentalFee(false, false)).toBe(0);
+    expect(rentalFee(true, false)).toBe(300);
+    expect(rentalFee(false, true)).toBe(300);
+    expect(rentalFee(true, true)).toBe(500);
+    expect(bookingAmount("10:00", "11:30", false, false)).toBe(4500);
+    expect(bookingAmount("10:00", "11:30", true, false)).toBe(4800);
+    expect(bookingAmount("10:00", "11:30", true, true)).toBe(5000);
+  });
+  it("ページ分け：1ページ5件", () => {
+    const list = Array.from({ length: 12 }, (_, i) => i + 1);
+    expect(paginate(list, 1)).toEqual({ items: [1, 2, 3, 4, 5], page: 1, pages: 3 });
+    expect(paginate(list, 3)).toEqual({ items: [11, 12], page: 3, pages: 3 });
+    expect(paginate(list, 99).page).toBe(3);
+    expect(paginate(list, 0).page).toBe(1);
+    expect(paginate([], 1)).toEqual({ items: [], page: 1, pages: 1 });
+    expect(paginate([1, 2, 3, 4, 5], 1).pages).toBe(1);
+  });
+  it("予約の状態での絞り込みキー", () => {
+    const today = "2026-12-15";
+    expect(reservationStatusKey({ status: "booked", cancelled_by: null }, "2026-12-15", today)).toBe("booked");
+    expect(reservationStatusKey({ status: "booked", cancelled_by: null }, "2026-12-14", today)).toBe("attended");
+    expect(reservationStatusKey({ status: "cancelled", cancelled_by: "member" }, "2026-12-20", today)).toBe("member_cancel");
+    expect(reservationStatusKey({ status: "cancelled", cancelled_by: "admin" }, "2026-12-20", today)).toBe("admin_cancel");
+    expect(reservationStatusKey({ status: "cancelled", cancelled_by: "lesson" }, "2026-12-20", today)).toBe("lesson_cancel");
+    expect(memberStatusKey({ status: "cancelled", cancelled_by: "lesson" }, "2026-12-20", today)).toBe("admin_cancel");
+    expect(memberStatusKey({ status: "cancelled", cancelled_by: null }, "2026-12-20", today)).toBe("member_cancel");
+  });
+  it("運営のレッスン一覧：公開中・非公開・過去開催に分ける", () => {
+    const list = [
+      { id: "a", lesson_date: "2026-12-10", is_published: true },
+      { id: "b", lesson_date: "2026-12-14", is_published: false },
+      { id: "c", lesson_date: "2026-12-15", is_published: true },
+      { id: "d", lesson_date: "2026-12-16", is_published: false },
+      { id: "e", lesson_date: "2026-12-20", is_published: true },
+    ];
+    const s = splitAdminLessons(list, "2026-12-15");
+    expect(s.published.map((l) => l.id)).toEqual(["c", "e"]);
+    expect(s.unpublished.map((l) => l.id)).toEqual(["d"]);
+    expect(s.past.map((l) => l.id)).toEqual(["b", "a"]);
+  });
   it("キャンセル料", () => {
     expect(cancelFeeRate(7)).toBe(0); expect(cancelFeeRate(6)).toBe(0.5); expect(cancelFeeRate(3)).toBe(0.5);
     expect(cancelFeeRate(2)).toBe(1); expect(cancelFeeRate(1)).toBe(1); expect(cancelFeeRate(0)).toBe(1);
