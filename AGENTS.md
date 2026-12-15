@@ -43,3 +43,5 @@ use the editor.
 - Record who cancelled in `reservations.cancelled_by` (`member` / `admin` / `lesson`) on every cancel path; status labels derive from it via `reservationStatus`.
 - Booking totals come from `rentalFee`/`bookingAmount` in `src/lib/rules.ts` and are recomputed in `payAndBook`; the server must never trust an amount from the browser.
 - List filters and pages live in URL search params and use `paginate`, `reservationStatusKey` and `splitAdminLessons` from `src/lib/rules.ts` with the shared `ListControls` components; this keeps member and admin lists consistent.
+- Coach filters on both lesson lists use `FilterChips`; keep their URL state unchanged so returning from details preserves the selection.
+- Admin navigation stacks below the brand until the large breakpoint; tablet widths also need enough room to avoid brand/menu overlap.

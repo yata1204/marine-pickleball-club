@@ -8,6 +8,7 @@ import { filterLessons, formatDate, hm, isDateStr, lessonPrice, shiftDate, today
 import { useBookedLessons } from "@/hooks/use-booked";
 import { PageHeader, LevelBadge, Meta, inputCls } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
+import { FilterChips } from "@/components/ListControls";
 
 const lessonsQuery = queryOptions({ queryKey: ["public-lessons"], queryFn: () => listPublicLessons() });
 export const LIST_SEARCH_KEY = "mpc_list_search";
@@ -58,12 +59,9 @@ function Index() {
                   className={view === v ? "rounded-full bg-primary px-4 py-1.5 font-medium text-primary-foreground" : "rounded-full px-4 py-1.5 text-muted-foreground hover:text-foreground"}>{label}</button>
               ))}
             </div>
-            <label className="flex min-w-0 items-center gap-2 text-sm"><span className="shrink-0 font-medium">コーチ</span>
-              <select value={coach} onChange={(e) => set({ coach: e.target.value })} className={`${inputCls} w-auto min-w-36`}>
-                <option value="">すべてのコーチ</option>
-                {coaches.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </label>
+          </div>
+          <div className="space-y-2"><p className="text-sm font-medium">コーチ</p>
+            <FilterChips label="コーチで絞り込み" options={[["", "すべて"], ...coaches.map((c) => [c, c] as const)]} value={coach} onChange={(c) => set({ coach: c })} />
           </div>
           {view === "week" && (
             <div className="flex flex-wrap items-center gap-2 text-sm">

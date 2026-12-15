@@ -6,8 +6,8 @@ import { z } from "zod";
 import { adminOverview } from "@/lib/admin.functions";
 import { formatDate, hm, paginate, splitAdminLessons, todayJst } from "@/lib/rules";
 import { NotAdmin } from "@/components/AdminLayout";
-import { Pager } from "@/components/ListControls";
-import { PageHeader, LevelBadge, Meta, inputCls } from "@/components/SiteLayout";
+import { FilterChips, Pager } from "@/components/ListControls";
+import { PageHeader, LevelBadge, Meta } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/admin/_guard/")({
@@ -42,7 +42,7 @@ function Dashboard() {
           <>
             <LessonSection title="公開中のレッスン" rows={published} coach={search.pc} onCoach={(c) => set({ pc: c })} />
             <LessonSection title="非公開のレッスン" rows={unpublished} coach={search.uc} onCoach={(c) => set({ uc: c })} />
-            <LessonSection title="過去開催レッスン" rows={past} coach={search.oc} onCoach={(c) => set({ oc: c, page: 1 })} page={search.page} onPage={(p) => set({ page: p })} />
+            <LessonSection title="過去開催レッスン" heading="h2" rows={past} coach={search.oc} onCoach={(c) => set({ oc: c, page: 1 })} page={search.page} onPage={(p) => set({ page: p })} />
           </>
         )}
       </div>
@@ -50,7 +50,7 @@ function Dashboard() {
   );
 }
 
-function LessonSection({ title, rows, coach, onCoach, page, onPage }: { title: string; rows: Row[]; coach: string; onCoach: (c: string) => void; page?: number; onPage?: (p: number) => void }) {
+function LessonSection({ title, heading: Heading = "h3", rows, coach, onCoach, page, onPage }: { title: string; heading?: "h2" | "h3"; rows: Row[]; coach: string; onCoach: (c: string) => void; page?: number; onPage?: (p: number) => void }) {
   const coaches = [...new Set(rows.map((l) => l.coach).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ja"));
   const selected = coaches.includes(coach) ? coach : "";
   const filtered = selected ? rows.filter((l) => l.coach === selected) : rows;
@@ -58,13 +58,8 @@ function LessonSection({ title, rows, coach, onCoach, page, onPage }: { title: s
   const shown = pg ? pg.items : filtered;
   return (
     <section className="space-y-3" aria-label={title}>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
-        <h3 className="border-l-4 border-primary pl-3 font-display text-lg font-semibold">{title}<span className="ml-2 text-sm font-normal text-muted-foreground">{filtered.length}件</span></h3>
-        <select aria-label={`${title}のコーチで絞り込み`} value={selected} onChange={(e) => onCoach(e.target.value)} className={`${inputCls} w-auto min-w-36`}>
-          <option value="">すべてのコーチ</option>
-          {coaches.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-      </div>
+      <Heading className={Heading === "h2" ? "pt-4 font-display text-xl font-semibold" : "border-l-4 border-primary pl-3 font-display text-lg font-semibold"}>{title}<span className="ml-2 text-sm font-normal text-muted-foreground">{filtered.length}件</span></Heading>
+      <FilterChips label={`${title}のコーチで絞り込み`} options={[["", "すべて"], ...coaches.map((c) => [c, c] as const)]} value={selected} onChange={onCoach} />
       <div className="card-soft divide-y divide-border">
         {shown.length === 0 && <p className="p-4 text-sm text-muted-foreground">該当するレッスンはありません。</p>}
         {shown.map((l) => (
