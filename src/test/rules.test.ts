@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adminCancelFields, bookedLessonIds, bookingAmount, cancelFeeRate, filterLessons, isSessionExpired, lessonPrice, memberStatusKey, paginate, rentalFee, reservationStatus, reservationStatusKey, sortLessons, splitAdminLessons, weekRange } from "@/lib/rules";
+import { adminCancelFields, bookedLessonIds, bookingAmount, cancelFeeRate, filterLessons, isSessionExpired, isValidPassword, lessonPrice, memberStatusKey, paginate, rentalFee, reservationStatus, reservationStatusKey, sortLessons, splitAdminLessons, weekRange } from "@/lib/rules";
 
 describe("rules", () => {
   it("1時間3000円", () => { expect(lessonPrice("10:00", "11:00")).toBe(3000); expect(lessonPrice("10:00", "11:30")).toBe(4500); });
@@ -97,5 +97,13 @@ describe("rules", () => {
     const rows = [{ lesson_id: "a", status: "booked" }, { lesson_id: "a", status: "booked" }, { lesson_id: "b", status: "cancelled" }];
     expect(bookedLessonIds(rows)).toEqual(["a"]);
     expect(bookedLessonIds(rows).includes("b")).toBe(false);
+  });
+  it("パスワードは8文字以上で、英字と数字の両方が必要", () => {
+    expect(isValidPassword("abcd1234")).toBe(true);
+    expect(isValidPassword("Pickle-2026")).toBe(true);
+    expect(isValidPassword("abc1234")).toBe(false); // 7文字
+    expect(isValidPassword("abcdefgh")).toBe(false); // 数字なし
+    expect(isValidPassword("12345678")).toBe(false); // 英字なし
+    expect(isValidPassword("")).toBe(false);
   });
 });

@@ -75,11 +75,3 @@ export const payAndBook = createServerFn({ method: "POST" })
     }]);
     return { ok: true as const, reservationId: r.id, amount };
   });
-
-export const watchVacancy = createServerFn({ method: "POST" })
-  .inputValidator((d) => z.object({ lessonId: z.string().uuid(), name: z.string().trim().min(1).max(100), email: z.string().trim().email().max(255) }).parse(d))
-  .handler(async ({ data }) => {
-    const { error } = await (await admin()).from("vacancy_watchers").upsert({ lesson_id: data.lessonId, name: data.name, email: data.email }, { onConflict: "lesson_id,email" });
-    if (error) return { ok: false as const };
-    return { ok: true as const };
-  });

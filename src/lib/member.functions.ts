@@ -27,3 +27,21 @@ export const cancelMyReservation = createServerFn({ method: "POST" }).middleware
     await n.notifyVacancy(supabaseAdmin, r.lessons, "キャンセルがあった");
     return { ok: true as const, fee };
   });
+
+/** 空き枠通知の登録。氏名・メールは本人のアカウント情報だけを使い、画面からは受け取らない */
+export const watchVacancy = createServerFn({ method: "POST" }).middleware([requireSupabaseAuth])
+  .inputValidator((d) => z.object({ lessonId: z.string().uuid() }).parse(d))
+  .handler(async ({ data, context }) => {
+    const email = String(context.claims.email ?? "").trim();
+    if (!email) return { ok: false as const };
+    const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+    if (isAdmin) return { ok: false as const };
+    const { data: lesson } = await context.supabase.from("lessons").select("id").eq("id", data.lessonId).eq("is_published", true).maybeSingle();
+    if (!lesson) return { ok: false as const };
+    const { data: profile } = await context.supabase.from("profiles").select("full_name").eq("id", context.userId).maybeSingle();
+    const name = (profile?.full_name ?? "").trim() || email;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin.from("vacancy_watchers").upsert({ lesson_id: lesson.id, name, email }, { onConflict: "lesson_id,email" });
+    if (error) { console.error(error); return { ok: false as const }; }
+    return { ok: true as const };
+  });

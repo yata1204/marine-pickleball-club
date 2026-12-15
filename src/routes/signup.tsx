@@ -5,6 +5,7 @@ import { PageHeader, Meta, Field, inputCls } from "@/components/SiteLayout";
 import { activationRedirect } from "@/components/LoginForm";
 import { BackButton } from "@/components/BackButton";
 import { Button } from "@/components/ui/button";
+import { PASSWORD_ERROR, PASSWORD_HINT, PASSWORD_MIN, PASSWORD_REJECTED, isValidPassword } from "@/lib/rules";
 
 export const Route = createFileRoute("/signup")({
   head: () => Meta("新規登録", "アカウントを作成します。"),
@@ -23,6 +24,7 @@ function Signup() {
         {!sent ? (
           <form className="card-soft space-y-4 p-6" onSubmit={async (e) => {
             e.preventDefault(); const f = new FormData(e.currentTarget); const em = String(f.get("email")).trim(); const pw = String(f.get("pw"));
+            if (!isValidPassword(pw)) { setError(PASSWORD_ERROR); return; }
             if (pw !== String(f.get("pw2"))) { setError("パスワードが一致しません"); return; }
             setBusy(true); setError("");
             const { data, error } = await supabase.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: activationRedirect(),
@@ -30,7 +32,7 @@ function Signup() {
             // メール内リンクで有効化するまではログインさせない
             if (data.session) await supabase.auth.signOut();
             setBusy(false);
-            if (error) { setError(error.code === "over_email_send_rate_limit" ? "メール送信の上限に達しました。しばらくしてからお試しください。" : "登録できませんでした。入力内容をご確認のうえ、時間をおいてお試しください。"); return; }
+            if (error) { setError(error.code === "over_email_send_rate_limit" ? "メール送信の上限に達しました。しばらくしてからお試しください。" : error.code === "weak_password" ? PASSWORD_REJECTED : "登録できませんでした。入力内容をご確認のうえ、時間をおいてお試しください。"); return; }
             setEmail(em); setSent(true);
           }}>
             <Field label="氏名"><input name="name" required maxLength={100} autoComplete="name" className={inputCls} /></Field>
@@ -38,8 +40,8 @@ function Signup() {
             <Field label="性別"><select name="gender" required className={inputCls}>{GENDERS.map((g) => <option key={g}>{g}</option>)}</select></Field>
             <Field label="電話番号"><input name="phone" type="tel" required pattern="[0-9+\-() ]{8,20}" autoComplete="tel" className={inputCls} /></Field>
             <Field label="メールアドレス"><input name="email" type="email" required autoComplete="email" className={inputCls} /></Field>
-            <Field label="パスワード（6文字以上）"><input name="pw" type="password" minLength={6} maxLength={72} required autoComplete="new-password" className={inputCls} /></Field>
-            <Field label="パスワード（確認）"><input name="pw2" type="password" minLength={6} maxLength={72} required autoComplete="new-password" className={inputCls} /></Field>
+            <Field label={`パスワード（${PASSWORD_HINT}）`}><input name="pw" type="password" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} /></Field>
+            <Field label="パスワード（確認）"><input name="pw2" type="password" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} /></Field>
             <p className="text-xs text-muted-foreground">登録後、入力したメールアドレス宛に有効化用のメールをお送りします。メール内のリンクを開くとログインできるようになります。</p>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <Button type="submit" disabled={busy} className="w-full rounded-full">登録して有効化メールを送る</Button>

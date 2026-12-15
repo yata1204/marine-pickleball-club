@@ -5,6 +5,7 @@ import { markLogin } from "@/hooks/use-session";
 import { checkPasswordRecovery, type RecoveryState } from "@/lib/password-recovery";
 import { PageHeader, Meta, Field, inputCls } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
+import { PASSWORD_ERROR, PASSWORD_HINT, PASSWORD_MIN, PASSWORD_REJECTED, isValidPassword } from "@/lib/rules";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
@@ -38,19 +39,21 @@ function Reset() {
       ) : (
         <form className="card-soft mx-auto my-8 max-w-md space-y-4 p-6" onSubmit={async (e) => {
           e.preventDefault(); if (state !== "ready" || busy) return; const f = new FormData(e.currentTarget);
+          const pw = String(f.get("pw"));
+          if (!isValidPassword(pw)) { setError(PASSWORD_ERROR); return; }
           setBusy(true); setError("");
-          const { error } = await supabase.auth.updateUser({ password: String(f.get("pw")) });
+          const { error } = await supabase.auth.updateUser({ password: pw });
           setBusy(false);
           if (error) {
             if (error.name === "AuthSessionMissingError") { setState("unconfirmed"); return; }
             setError(error.code === "same_password" ? "現在と同じパスワードは設定できません。別のパスワードを入力してください。"
-              : error.code === "weak_password" ? "このパスワードは設定できません。もう少し長く、推測されにくいものにしてください。"
+              : error.code === "weak_password" ? PASSWORD_REJECTED
               : "設定できませんでした。時間をおいてもう一度お試しください。");
             return;
           }
           markLogin(); navigate({ to: "/mypage" });
         }}>
-          <Field label="新しいパスワード（6文字以上）"><input name="pw" type="password" minLength={6} maxLength={72} required autoComplete="new-password" className={inputCls} /></Field>
+          <Field label={`新しいパスワード（${PASSWORD_HINT}）`}><input name="pw" type="password" minLength={PASSWORD_MIN} maxLength={72} required autoComplete="new-password" className={inputCls} /></Field>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <Button type="submit" disabled={state !== "ready" || busy} className="w-full rounded-full">設定する</Button>
         </form>

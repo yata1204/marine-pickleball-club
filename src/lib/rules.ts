@@ -47,6 +47,13 @@ export function sortLessons<T extends SortableLesson>(list: T[]) {
 export const SESSION_LIMIT_MS = 30 * 60 * 1000;
 export const isSessionExpired = (lastActivity: number, now: number) => !lastActivity || now - lastActivity > SESSION_LIMIT_MS;
 
+/** パスワードの条件：8文字以上で、英字と数字の両方を含む */
+export const PASSWORD_MIN = 8;
+export const PASSWORD_HINT = `${PASSWORD_MIN}文字以上・英字と数字を含む`;
+export const PASSWORD_ERROR = `パスワードは${PASSWORD_MIN}文字以上で、英字と数字の両方を入れてください。`;
+export const PASSWORD_REJECTED = "このパスワードは設定できません。過去に流出が確認されているなど、推測されやすいものです。別のパスワードをお試しください。";
+export const isValidPassword = (pw: string) => pw.length >= PASSWORD_MIN && /[A-Za-z]/.test(pw) && /[0-9]/.test(pw);
+
 /** 日本時間の今日（YYYY-MM-DD）。サーバーとブラウザで同じ日付になるようにする */
 export const todayJst = (now: Date = new Date()) => new Date(now.getTime() + 9 * 3600000).toISOString().slice(0, 10);
 export const isDateStr = (d: string) => /^\d{4}-\d{2}-\d{2}$/.test(d);

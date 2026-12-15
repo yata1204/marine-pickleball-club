@@ -3,10 +3,12 @@ import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { ArrowLeft } from "lucide-react";
-import { getPublicLesson, watchVacancy } from "@/lib/public.functions";
+import { getPublicLesson } from "@/lib/public.functions";
+import { watchVacancy } from "@/lib/member.functions";
+import { useSession } from "@/hooks/use-session";
 import { ADMIN_CANCEL_NOTE, BELONGINGS, CANCEL_POLICY, RENTAL_NOTE, formatDate, hm, lessonPrice, todayJst, yen } from "@/lib/rules";
 import { useBookedLessons } from "@/hooks/use-booked";
-import { PageHeader, LevelBadge, Meta, Field, inputCls } from "@/components/SiteLayout";
+import { PageHeader, LevelBadge, Meta } from "@/components/SiteLayout";
 import { Button } from "@/components/ui/button";
 
 export const lessonQuery = (id: string) => queryOptions({ queryKey: ["public-lesson", id], queryFn: async () => { const l = await getPublicLesson({ data: { id } }); if (!l) throw notFound(); return l; } });
@@ -61,18 +63,27 @@ function Detail() {
 
 function WatchForm({ lessonId }: { lessonId: string }) {
   const watch = useServerFn(watchVacancy);
+  const { member, ready } = useSession();
   const [state, setState] = useState<"idle" | "busy" | "done" | "error">("idle");
-  return state === "done" ? <p className="mt-4 rounded-xl bg-secondary p-3 text-sm">登録しました。キャンセルや増枠で空きが出たらお知らせします。</p> : (
-    <form className="mt-4 space-y-3" onSubmit={async (e) => {
-      e.preventDefault(); const f = new FormData(e.currentTarget); setState("busy");
-      const r = await watch({ data: { lessonId, name: String(f.get("name")), email: String(f.get("email")) } }).catch(() => ({ ok: false }));
-      setState(r.ok ? "done" : "error");
-    }}>
-      <p className="text-sm text-muted-foreground">空きが出たときにお知らせします。</p>
-      <Field label="氏名"><input name="name" required maxLength={100} className={inputCls} /></Field>
-      <Field label="メールアドレス"><input name="email" type="email" required className={inputCls} /></Field>
-      {state === "error" && <p className="text-sm text-destructive">登録に失敗しました。入力内容をご確認ください。</p>}
-      <Button type="submit" disabled={state === "busy"} className="w-full rounded-full">空き枠の通知を受け取る</Button>
-    </form>
+  if (state === "done") return <p className="mt-4 rounded-xl bg-secondary p-3 text-sm" role="status">登録しました。キャンセルや増枠で空きが出たら、ご登録のメールアドレスにお知らせします。</p>;
+  if (!ready) return <p className="mt-4 text-sm text-muted-foreground">空きが出たときにお知らせします。</p>;
+  // 氏名・メールは入力させず、ログイン中の本人の情報で登録する
+  if (!member) return (
+    <div className="mt-4 space-y-3">
+      <p className="text-sm text-muted-foreground">空きが出たときにお知らせします。空き枠通知の登録にはログインが必要です。</p>
+      <Button asChild className="w-full rounded-full"><Link to="/login" search={{ lesson: lessonId }}>ログインして通知を受け取る</Link></Button>
+      <Button asChild variant="outline" className="w-full rounded-full"><Link to="/signup">新規登録</Link></Button>
+    </div>
+  );
+  return (
+    <div className="mt-4 space-y-3">
+      <p className="text-sm text-muted-foreground">空きが出たときに、ご登録のメールアドレスにお知らせします。</p>
+      {state === "error" && <p className="text-sm text-destructive" role="alert">登録に失敗しました。時間をおいてもう一度お試しください。</p>}
+      <Button type="button" disabled={state === "busy"} className="w-full rounded-full" onClick={async () => {
+        setState("busy");
+        const r = await watch({ data: { lessonId } }).catch(() => ({ ok: false }));
+        setState(r.ok ? "done" : "error");
+      }}>空き枠の通知を受け取る</Button>
+    </div>
   );
 }
